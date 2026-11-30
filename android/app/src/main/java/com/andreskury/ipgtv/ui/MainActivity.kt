@@ -58,6 +58,9 @@ import com.andreskury.ipgtv.ui.screens.SettingsScreen
 import com.andreskury.ipgtv.ui.theme.IpgtvTheme
 import com.andreskury.ipgtv.ui.theme.Palette
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import com.andreskury.ipgtv.home.channelIdFrom
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -95,6 +98,13 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: android.content.Intent?) {
         when (intent?.getStringExtra("action")) {
             "refresh" -> vm.refreshAll()
+        }
+        // Home screen program (ipgtv://channel/<id>). On a cold start the catalog is still loading, so wait for it.
+        channelIdFrom(intent?.data)?.let { id ->
+            lifecycleScope.launch {
+                withTimeoutOrNull(30_000) { graph.repo.catalog.first { it.all.isNotEmpty() } } ?: return@launch
+                vm.playById(id)
+            }
         }
     }
 
