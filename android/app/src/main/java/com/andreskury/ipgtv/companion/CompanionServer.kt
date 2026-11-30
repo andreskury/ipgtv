@@ -11,6 +11,8 @@ import com.andreskury.ipgtv.data.FilterMode
 import com.andreskury.ipgtv.data.Health
 import com.andreskury.ipgtv.data.db.SourceEntity
 import com.andreskury.ipgtv.data.db.ProgramEntity
+import com.andreskury.ipgtv.data.channelFilters
+import com.andreskury.ipgtv.data.filterBy
 import com.andreskury.ipgtv.data.languageName
 import com.andreskury.ipgtv.data.qualityLabel
 import io.ktor.http.ContentType
@@ -250,23 +252,13 @@ class CompanionServer(private val context: Context, private val g: AppGraph) {
         val c = g.repo.catalog.value
         // Every channel gets a row; ones without guide data come back with no programmes.
         val base = c.lineup
-        val list = when {
-            filter == "fav" -> base.filter { it.favorite }.ifEmpty { base }
-            filter.startsWith("cat:") -> base.filter { filter.removePrefix("cat:") in it.categories }
-            else -> base
-        }
+        val list = if (filter == "fav") base.filterBy(filter).ifEmpty { base } else base.filterBy(filter)
         val nowMs = System.currentTimeMillis()
         val from = nowMs - nowMs % (30 * 60_000L)
         val to = from + hours * 3_600_000L
         val page = list.drop(offset).take(limit)
         val progs = if (page.isEmpty()) emptyMap() else g.db.programs().range(page.map { it.id }, from, to).groupBy { it.channelId }
-        val metaCats = g.repo.meta.value.categories
-        val filters = buildList {
-            if (base.any { it.favorite }) add(listOf("fav", "Favorites"))
-            add(listOf("all", "All"))
-            base.flatMap { it.categories }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(10)
-                .forEach { add(listOf("cat:${it.key}", metaCats[it.key] ?: it.key.replaceFirstChar { ch -> ch.uppercase() })) }
-        }
+        val filters = channelFilters(base, g.repo.meta.value.categories).map { listOf(it.first, it.second) }
         return GuideDto(from, to, list.size, filters, page.map { ch -> GuideRowDto(ch.dto(), progs[ch.id].orEmpty().map { it.dto() }) })
     }
 

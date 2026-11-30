@@ -121,3 +121,24 @@ fun normalizeName(s: String): String =
         .replace(Regex("\\(.*?\\)|\\[.*?]"), "")
         .replace(Regex("\\b(hd|sd|fhd|uhd|4k|tv|channel|canal)\\b"), "")
         .replace(Regex("[^\\p{L}\\p{N}]+"), "")
+
+/**
+ * Guide filter chips: favorites, all, then every category in [lineup] (biggest first, with its channel count),
+ * then "Other" for channels without a category. Keys: "fav", "all", "cat:<id>", "cat:" (uncategorized).
+ */
+fun channelFilters(lineup: List<Channel>, categoryNames: Map<String, String>): List<Pair<String, String>> = buildList {
+    if (lineup.any { it.favorite }) add("fav" to "Favorites")
+    add("all" to "All · ${lineup.size}")
+    lineup.flatMap { it.categories }.groupingBy { it }.eachCount().entries
+        .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+        .forEach { (id, n) -> add("cat:$id" to "${categoryNames[id] ?: id.replaceFirstChar { it.uppercase() }} · $n") }
+    lineup.count { it.categories.isEmpty() }.takeIf { it > 0 }?.let { add("cat:" to "Other · $it") }
+}
+
+/** Applies a [channelFilters] key. */
+fun List<Channel>.filterBy(key: String): List<Channel> = when {
+    key == "fav" -> filter { it.favorite }
+    key == "cat:" -> filter { it.categories.isEmpty() }
+    key.startsWith("cat:") -> key.removePrefix("cat:").let { c -> filter { c in it.categories } }
+    else -> this
+}

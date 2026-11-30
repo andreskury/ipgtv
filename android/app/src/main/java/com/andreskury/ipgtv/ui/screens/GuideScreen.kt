@@ -53,6 +53,8 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.andreskury.ipgtv.data.Channel
+import com.andreskury.ipgtv.data.channelFilters
+import com.andreskury.ipgtv.data.filterBy
 import com.andreskury.ipgtv.data.db.ProgramEntity
 import com.andreskury.ipgtv.ui.MainViewModel
 import com.andreskury.ipgtv.ui.components.ChannelLogo
@@ -81,22 +83,9 @@ fun GuideScreen(vm: MainViewModel) {
 
     // Every channel gets a row; ones without guide data just show an empty row.
     val guideChannels = catalog.lineup
-    val filters = remember(guideChannels, meta) {
-        val cats = guideChannels.flatMap { it.categories }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(10)
-        buildList {
-            if (guideChannels.any { it.favorite }) add("fav" to "Favorites")
-            add("all" to "All")
-            cats.forEach { (id, _) -> add("cat:$id" to categoryName(meta, id)) }
-        }
-    }
+    val filters = remember(guideChannels, meta) { channelFilters(guideChannels, meta.categories) }
     var filter by remember { mutableStateOf(if (guideChannels.any { it.favorite }) "fav" else "all") }
-    val channels = remember(guideChannels, filter) {
-        when {
-            filter == "fav" -> guideChannels.filter { it.favorite }
-            filter.startsWith("cat:") -> guideChannels.filter { filter.removePrefix("cat:") in it.categories }
-            else -> guideChannels
-        }
-    }
+    val channels = remember(guideChannels, filter) { guideChannels.filterBy(filter) }
 
     var focused by remember { mutableStateOf<Pair<Channel, ProgramEntity?>?>(null) }
 
