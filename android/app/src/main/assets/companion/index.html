@@ -110,6 +110,7 @@
   .tl-p.past { opacity: .5; }
   .tl-p b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tl-p small { font-size: 11px; color: var(--muted); }
+  .tl-more { position: sticky; left: 0; width: min(100vw - 34px, 100%); padding: 14px; text-align: center; color: var(--muted); font-size: 13px; }
   .tl-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--secondary); z-index: 1; pointer-events: none; }
 
   .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 30; display: none; }
@@ -150,7 +151,6 @@
       <div class="chips" id="guideFilters"></div>
       <div class="status" id="guideStatus"></div>
       <div class="tl" id="tl"><div class="tl-inner" id="tlInner"></div></div>
-      <div style="text-align:center;margin-top:12px"><button class="btn" id="guideMore" hidden onclick="loadGuide(true)">Load more channels</button></div>
     </section>
 
     <!-- CHANNELS -->
@@ -492,22 +492,49 @@ async function ctl(action, index) {
 
 // ------------------------------------------------------------------ guide
 const PX_MIN = 4, CH_W = 96;
-const guide = { filter: safeGet('guideFilter') || 'fav', offset: 0, rows: [], loaded: false, from: 0, to: 0, total: 0 };
+const guide = { filter: safeGet('guideFilter') || 'fav', offset: 0, rows: [], loaded: false, from: 0, to: 0, total: 0, busy: false, seq: 0, failed: false };
+const guideHasMore = () => guide.loaded && guide.rows.length < guide.total;
+// Rows load page by page as the guide box is scrolled near its bottom (infinite scroll).
 async function loadGuide(more = false) {
-  if (!more) { guide.offset = 0; guide.rows = []; }
-  $('#guideStatus').innerHTML = '<span class="spin"></span> Loading guide…';
+  if (more && (guide.busy || !guideHasMore())) return;
+  const seq = ++guide.seq;
+  guide.busy = true; guide.failed = false;
+  if (!more) { guide.offset = 0; guide.rows = []; $('#guideStatus').innerHTML = '<span class="spin"></span> Loading guide…'; }
+  else renderGuideMore();
   try {
     const g = await api(`guide?filter=${encodeURIComponent(guide.filter)}&offset=${guide.offset}&limit=40&hours=4`);
+    if (seq !== guide.seq) return; // a newer load (filter change) took over
+    // The time window moved to the next half hour since the first page: start over so rows line up.
+    if (more && g.from !== guide.from) { guide.busy = false; return loadGuide(); }
     guide.loaded = true; guide.from = g.from; guide.to = g.to; guide.total = g.total;
     if (!g.filters.some(f => f[0] === guide.filter)) guide.filter = g.filters[0]?.[0] || 'all';
     guide.rows.push(...g.rows); guide.offset += g.rows.length;
+    if (!g.rows.length) guide.total = guide.rows.length; // nothing more came back; stop asking
     remember(g.rows.map(r => r.channel));
     $('#guideFilters').innerHTML = g.filters.map(([k, l]) => `<button class="chip ${k === guide.filter ? 'on' : ''}" onclick="setGuideFilter('${esc(k)}')">${esc(l)}</button>`).join('');
-    $('#guideStatus').textContent = g.total ? `${guide.rows.length} of ${g.total} channels · tap a show` : 'No channels in this filter.';
-    $('#guideMore').hidden = guide.rows.length >= g.total;
+    $('#guideStatus').textContent = guide.total ? `${guide.rows.length} of ${guide.total} channels · tap a show` : 'No channels in this filter.';
+    if (!more) $('#tl').scrollTop = 0;
+    guide.busy = false;
     renderGuide();
-  } catch (e) { if (e.message !== 'pin') $('#guideStatus').textContent = 'Can’t load the guide. Is the TV app open?'; }
+    maybeLoadMoreGuide(); // the first pages may not fill the box yet
+  } catch (e) {
+    if (seq !== guide.seq) return;
+    guide.busy = false;
+    if (more) { guide.failed = true; renderGuideMore(); }
+    else if (e.message !== 'pin') $('#guideStatus').textContent = 'Can’t load the guide. Is the TV app open?';
+  } finally { if (seq === guide.seq) guide.busy = false; }
 }
+function maybeLoadMoreGuide() {
+  const el = $('#tl');
+  if (!guide.busy && !guide.failed && guideHasMore() && el.scrollTop + el.clientHeight >= el.scrollHeight - 400) loadGuide(true);
+}
+function renderGuideMore() {
+  const el = $('#tlMore'); if (!el) return;
+  el.innerHTML = guide.failed ? 'Couldn’t load more channels. <a href="#" onclick="guide.failed=false;loadGuide(true);return false">Retry</a>'
+    : guideHasMore() ? '<span class="spin"></span> Loading more channels…' : '';
+  el.hidden = !el.innerHTML;
+}
+$('#tl').addEventListener('scroll', maybeLoadMoreGuide, { passive: true });
 function setGuideFilter(k) { guide.filter = k; safeSet('guideFilter', k); loadGuide(); }
 function renderGuide() {
   const width = (guide.to - guide.from) / 60000 * PX_MIN;
@@ -527,7 +554,8 @@ function renderGuide() {
   }).join('');
   const nowLine = now >= guide.from && now <= guide.to ? `<div class="tl-now" style="left:${CH_W + x(now)}px"></div>` : '';
   $('#tlInner').style.width = (CH_W + width) + 'px';
-  $('#tlInner').innerHTML = `<div class="tl-head"><div class="tl-corner"></div><div class="tl-times" style="width:${width}px">${times}</div></div>${rows}${nowLine}`;
+  $('#tlInner').innerHTML = `<div class="tl-head"><div class="tl-corner"></div><div class="tl-times" style="width:${width}px">${times}</div></div>${rows}${nowLine}<div class="tl-more" id="tlMore"></div>`;
+  renderGuideMore();
 }
 function openProgram(ri, pi) {
   const r = guide.rows[ri], c = known.get(r.channel.id) || r.channel;
