@@ -1,5 +1,6 @@
 package com.andreskury.ipgtv.home
 
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -48,6 +49,8 @@ fun channelIdFrom(uri: Uri?): String? =
  * entries for recently watched channels. The TV provider may be missing (phones, emulators) or
  * refuse us, so every call is wrapped: the home screen is a nicety, never a reason to crash.
  */
+// tvprovider's public builder setters are inherited from @RestrictTo base classes, which lint misreads.
+@SuppressLint("RestrictedApi")
 class TvHome(private val context: Context, private val g: AppGraph) {
     private val helper = PreviewChannelHelper(context)
     private val mutex = Mutex()

@@ -41,6 +41,11 @@ android {
         buildConfig = true
     }
 
+    lint {
+        // Pre-existing issues are recorded here; new ones still fail the build.
+        baseline = file("lint-baseline.xml")
+    }
+
     packaging {
         resources.excludes += setOf("META-INF/INDEX.LIST", "META-INF/io.netty.versions.properties", "META-INF/*.kotlin_module")
     }
@@ -87,4 +92,8 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.okhttp)
     implementation(libs.zxing)
+
+    testImplementation(libs.junit)
+    // Real XmlPullParser for XMLTV tests (android.util.Xml is a stub on the JVM).
+    testImplementation(libs.kxml2)
 }

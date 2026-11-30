@@ -18,9 +18,10 @@ GitHub Actions (daily)                     Chromecast (Android TV app)
 | Path | What |
 |---|---|
 | `pipeline/build.py` | Merges the iptv-org API, health-checks streams, writes the EPG channel list. Standard-library Python only. |
+| `pipeline/test_build.py` | Python unit tests for the pipeline. The daily job runs them before building. |
 | `pipeline/config.json` | Health-check concurrency and the EPG scope (countries, channel cap, preferred languages). |
 | `.github/workflows/pipeline.yml` | Daily job (03:17 ART). Builds the data and publishes it to GitHub Pages. |
-| `.github/workflows/android.yml` | Builds a debug APK on every push under `android/`. |
+| `.github/workflows/android.yml` | Runs unit tests and lint, then builds a debug APK, on every push under `android/`. |
 | `android/` | Kotlin + Jetpack Compose for TV + Media3/ExoPlayer + Room + WorkManager + Ktor. |
 | `android/app/src/main/assets/companion/index.html` | The phone companion page, served by the TV. |
 
@@ -86,9 +87,18 @@ sidebar grouped by country (home country first). A country page groups by catego
 - **Back**: close.
 
 **Guide**: a time grid with channels down the left and time across the top (2.5 h visible,
-30-minute steps). ◀ ▶ move through time and scroll the window at its edge, ▲ ▼ change
-channel, OK watches. Back from the player returns to the grid on the channel you watched. The filter row on top picks Favorites, All, or a category. The panel
-above the grid describes the highlighted programme. Only channels with guide data appear.
+up to 36 h ahead).
+- ◀ ▶ move through time and scroll the window at its edge. Hold ◀ ▶ to move an hour at a
+  time; ⏪ ⏩ (if your remote has them) move 3 hours.
+- ▲ ▼ change channel, OK watches. Back from the player returns to the grid on the channel
+  you watched.
+- **Reminders**: hold OK on a programme that hasn't started to set or cancel a reminder (⏰).
+  While the app is open, a dialog offers to watch it from a minute before it starts until it
+  ends. Google TV doesn't show app notifications, so a reminder only appears with the app open.
+- The chip row on top jumps to Now, Tonight 20:00 or Tomorrow, toggles **Hide empty**, and
+  picks Favorites, All, or a category.
+- Every channel has a row. Channels without guide data show an empty row unless Hide empty is on.
+- The panel above the grid describes the highlighted programme.
 
 **Quality**: cards and the Home banner show the best known quality: what this TV actually
 played, else the resolution the stream advertises (read by the daily check), else the
@@ -142,7 +152,7 @@ is alive. Tabs:
 - **Remote**: what's on now (channel and programme), CH + / CH −, last channel, stop, next source,
   guide, volume and mute (when the device's volume isn't fixed by HDMI), and a number pad that jumps
   to a channel number like the TV's number keys. CH + / CH − with nothing playing starts channel 1.
-- **Guide**: a phone-sized timeline (4 hours, 40 channels per page) with the same filters
+- **Guide**: a phone-sized timeline (4 hours, more channels load as you scroll) with the same filters
   as the TV. Tap a show for details and "Watch on TV".
 - **Channels**: search (results as you type) with favorite, hide and play buttons.
 - **Favorites**: drag ⠿ to reorder favorites (the order sets their channel numbers); auto favorites; health counts.
@@ -176,7 +186,13 @@ python3 -m http.server -d public 8000      # point the app at http://<mac-ip>:80
 
 # app (Android Studio's bundled JDK works)
 cd android && ./gradlew assembleDebug
+
+# tests (same as CI)
+python3 -m unittest discover pipeline
+cd android && ./gradlew testDebugUnitTest lintDebug
 ```
+
+Lint fails on new issues only; existing ones are listed in `android/app/lint-baseline.xml`.
 
 ## Notes
 
