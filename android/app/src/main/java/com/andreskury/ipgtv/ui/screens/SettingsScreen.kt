@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -99,9 +100,14 @@ fun SettingsScreen(vm: MainViewModel) {
         Spacer(Modifier.width(32.dp))
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 48.dp)) {
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                // FlowRow: the settings column is narrow on TV; wrap whole labels to a new line instead of squeezing the last one.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(bottom = 8.dp),
+                ) {
                     Health.entries.forEach { h ->
-                        Text("● ${counts[h] ?: 0} ${h.label().lowercase()}", color = h.color(), fontSize = 14.sp)
+                        Text("● ${counts[h] ?: 0} ${h.label().lowercase()}", color = h.color(), fontSize = 14.sp, maxLines = 1, softWrap = false)
                     }
                 }
             }
