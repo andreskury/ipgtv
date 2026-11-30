@@ -100,7 +100,7 @@ fun GuideScreen(vm: MainViewModel) {
         }
         Spacer(Modifier.width(28.dp))
         Box(Modifier.weight(1f).fillMaxHeight()) {
-            focused?.let { Schedule(it, vm) }
+            (focused ?: channels.first()).let { Schedule(it, vm) }
         }
     }
 }

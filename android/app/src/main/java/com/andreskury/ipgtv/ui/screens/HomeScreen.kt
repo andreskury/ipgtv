@@ -143,7 +143,7 @@ private fun Hero(ch: Channel, nowProgram: ProgramEntity?, vm: MainViewModel) {
     Box(
         Modifier
             .fillMaxWidth()
-            .height(230.dp)
+            .height(240.dp)
             .background(Brush.horizontalGradient(listOf(Palette.primary.copy(alpha = 0.22f), Color.Transparent))),
     ) {
         AnimatedContent(targetState = ch, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "hero") { c ->
@@ -170,7 +170,7 @@ private fun Hero(ch: Channel, nowProgram: ProgramEntity?, vm: MainViewModel) {
                         ProgramProgress(nowProgram, Modifier.width(420.dp))
                         nowProgram.description?.let {
                             Spacer(Modifier.height(6.dp))
-                            Text(it, fontSize = 13.sp, color = Palette.muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(720.dp))
+                            Text(it, fontSize = 13.sp, color = Palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(720.dp))
                         }
                         next?.let {
                             Spacer(Modifier.height(6.dp))

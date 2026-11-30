@@ -85,7 +85,9 @@ class IpgtvApp : Application(), SingletonImageLoader.Factory {
             val net = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
             wm.enqueueUniquePeriodicWork(
                 "sync", ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<SyncWorker>(12, TimeUnit.HOURS).setConstraints(net).build(),
+                // App start already syncs when stale, so the first periodic run can wait.
+                PeriodicWorkRequestBuilder<SyncWorker>(12, TimeUnit.HOURS).setConstraints(net)
+                    .setInitialDelay(12, TimeUnit.HOURS).build(),
             )
             wm.enqueueUniquePeriodicWork(
                 "probe", ExistingPeriodicWorkPolicy.KEEP,
