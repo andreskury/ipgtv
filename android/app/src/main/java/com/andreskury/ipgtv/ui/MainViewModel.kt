@@ -2,6 +2,7 @@ package com.andreskury.ipgtv.ui
 
 import android.app.Application
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -81,6 +82,35 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun playById(id: String) {
         catalog.value.all[id]?.let { play(it) }
+    }
+
+    /** Channel number = position in the lineup (favorites first), same as the TV's number keys. */
+    fun playNumber(n: Int) {
+        val lineup = catalog.value.lineup
+        lineup.getOrNull(n - 1)?.let { play(it, lineup) }
+    }
+
+    /** Phone remote CH+/CH-: zaps while playing; otherwise starts channel 1 (the first favorite if any). */
+    fun remoteStep(delta: Int) {
+        if (playerOpen && player.state.value.channel != null) player.channelStep(delta)
+        else catalog.value.lineup.firstOrNull()?.let { play(it) }
+    }
+
+    fun remotePrevious() {
+        if (playerOpen && player.state.value.channel != null) player.previousChannel()
+        else player.state.value.previousChannelId?.let { playById(it) }
+    }
+
+    /** Bumped to ask the player to show its guide overlay. */
+    var guideRequest by mutableIntStateOf(0)
+        private set
+
+    /** Opens the guide: over the video when something is playing, else the Guide tab. */
+    fun openGuide() {
+        if (playerOpen) { guideRequest++; return }
+        browseKey = null
+        tabFocusGuardUntil = System.currentTimeMillis() + 800
+        tab = Tab.GUIDE
     }
 
     /**

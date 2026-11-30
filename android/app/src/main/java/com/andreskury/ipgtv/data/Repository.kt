@@ -162,7 +162,16 @@ class Repository(
         if (!on && has) db.user().removeFavorite(id)
     }
 
-    suspend fun setFavoriteOrder(ids: List<String>) = db.user().setFavoriteOrder(ids)
+    /**
+     * Reorders favorites. Only reorders: ids that aren't favorites are ignored, and favorites
+     * missing from [ids] (hidden ones aren't listed on the phone) keep their place after the rest.
+     */
+    suspend fun setFavoriteOrder(ids: List<String>) {
+        val current = db.user().favorites().map { it.channelId }
+        val set = current.toHashSet()
+        val ordered = ids.distinct().filter { it in set }
+        db.user().setFavoriteOrder(ordered + current.filter { it !in ordered })
+    }
 
     suspend fun setHidden(id: String, hidden: Boolean) {
         if (hidden) db.user().hide(HiddenEntity(id)) else db.user().unhide(id)

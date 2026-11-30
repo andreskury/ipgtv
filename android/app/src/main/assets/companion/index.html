@@ -113,6 +113,21 @@
   .tl-more { position: sticky; left: 0; width: min(100vw - 34px, 100%); padding: 14px; text-align: center; color: var(--muted); font-size: 13px; }
   .tl-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--secondary); z-index: 1; pointer-events: none; }
 
+  /* Remote */
+  .rc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
+  .rc .btn, .kp .btn { padding: 0 4px; height: 56px; font-size: 15px; }
+  .rc-vol { padding: 0 12px 12px; font-size: 12px; color: var(--muted); }
+  .kp-disp { display: flex; align-items: baseline; gap: 12px; padding: 14px 16px 4px; min-width: 0; }
+  .kp-disp b { font-size: 34px; font-variant-numeric: tabular-nums; letter-spacing: .08em; min-width: 3ch; }
+  .kp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
+  .kp .btn { font-size: 22px; }
+
+  /* Favorites: drag to reorder */
+  .handle { flex: none; width: 32px; height: 44px; display: grid; place-items: center; margin: -6px -6px -6px -8px; color: var(--muted); font-size: 20px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .row.dragging { position: relative; z-index: 2; background: var(--surface); box-shadow: 0 8px 28px rgba(0,0,0,.28); border-radius: 12px; }
+  .row.dragging .handle { cursor: grabbing; color: var(--primary); }
+  body.dragging { user-select: none; -webkit-user-select: none; }
+
   .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 30; display: none; }
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--surface); border-radius: 18px 18px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); max-width: 760px; margin: 0 auto; transform: translateY(100%); transition: transform .2s; max-height: 80vh; overflow: auto; }
   .sheet.on { transform: none; }
@@ -136,6 +151,7 @@
     </div>
     <nav id="tabs">
       <button data-t="now" class="on">Now</button>
+      <button data-t="remote">Remote</button>
       <button data-t="guide">Guide</button>
       <button data-t="channels">Channels</button>
       <button data-t="favs">Favorites</button>
@@ -145,6 +161,30 @@
   <main>
     <!-- NOW WATCHING -->
     <section id="now" class="on"><div id="nowBody"><div class="empty">Loading…</div></div></section>
+
+    <!-- REMOTE -->
+    <section id="remote">
+      <div class="card" id="rcNow"><div class="empty">Loading…</div></div>
+      <div class="card" style="margin-top:10px">
+        <div class="rc">
+          <button class="btn primary" onclick="rc('up')">▲ CH +</button>
+          <button class="btn" onclick="rc('previous')">⟲ Last</button>
+          <button class="btn vol" onclick="vol('up')">＋ Vol</button>
+          <button class="btn primary" onclick="rc('down')">▼ CH −</button>
+          <button class="btn vol" id="muteBtn" onclick="vol('mute')">🔇 Mute</button>
+          <button class="btn vol" onclick="vol('down')">－ Vol</button>
+          <button class="btn" onclick="rc('stop')">■ Stop</button>
+          <button class="btn" onclick="rc('next-source')">⇄ Source</button>
+          <button class="btn" onclick="rc('guide')">▦ Guide</button>
+        </div>
+        <div class="rc-vol" id="rcVol"></div>
+      </div>
+      <h2>Channel number</h2>
+      <div class="card">
+        <div class="kp-disp"><b id="kpNum">–</b><span class="sub" id="kpHint">Type a number, then Go</span></div>
+        <div class="kp" id="kp"></div>
+      </div>
+    </section>
 
     <!-- GUIDE -->
     <section id="guide">
@@ -168,7 +208,7 @@
     <!-- FAVORITES -->
     <section id="favs">
       <div class="stats" id="stats"></div>
-      <h2>Favorites <span style="text-transform:none;letter-spacing:0;font-weight:500">· order = channel numbers</span></h2>
+      <h2>Favorites <span style="text-transform:none;letter-spacing:0;font-weight:500">· drag ⠿ to reorder · order = channel numbers</span></h2>
       <div class="card" id="favList"></div>
       <h2>Auto favorites (from what you watch)</h2>
       <div class="card" id="autoList"></div>
@@ -266,6 +306,7 @@ function openTab(t) {
   document.querySelectorAll('main section').forEach(s => s.classList.toggle('on', s.id === t));
   safeSet('tab', t);
   if (t === 'now') loadNow();
+  if (t === 'remote') loadRemote();
   if (t === 'guide' && !guide.loaded) loadGuide();
   if (t === 'channels') $('#q').focus({ preventScroll: true });
 }
@@ -283,8 +324,8 @@ function remember(list) { list.forEach(c => known.set(c.id, c)); return list; }
 function favBtn(c) {
   return `<button class="btn icon fav ${c.favorite ? 'on' : ''}" data-fav="${esc(c.id)}" title="Favorite" onclick="fav('${esc(c.id)}')">${c.favorite ? '♥' : '♡'}</button>`;
 }
-function channelRow(c, extra = '') {
-  return `<div class="row">${logo(c)}
+function channelRow(c, extra = '', lead = '', attrs = '') {
+  return `<div class="row" ${attrs}>${lead}${logo(c)}
     <div class="grow"><div class="name">${c.number ? `<span style="color:var(--muted);font-weight:500">${c.number}</span> ` : ''}${esc(c.name)}</div>
     <div class="sub"><span class="dot ${c.health}"></span>${healthLabel[c.health]} · ${esc(c.country || '—')}${c.quality ? ' · ' + esc(c.quality) : ''} · ${c.streams} src${c.hasEpg ? ' · guide' : ''}</div></div>
     ${extra}
@@ -300,10 +341,9 @@ function render() {
     .map(([k, l]) => `<div class="stat"><b><span class="dot ${k}"></span>${h[k] || 0}</b><span>${l}</span></div>`).join('');
   remember(s.favorites); remember(s.autoFavorites); remember(s.hidden);
 
-  $('#favList').innerHTML = s.favorites.length ? s.favorites.map((c, i) => channelRow(c,
-    `<button class="btn icon" onclick="move(${i},-1)" ${i === 0 ? 'disabled' : ''}>↑</button>
-     <button class="btn icon" onclick="move(${i},1)" ${i === s.favorites.length - 1 ? 'disabled' : ''}>↓</button>
-     ${favBtn(c)}`)).join('')
+  $('#favList').innerHTML = s.favorites.length ? s.favorites.map(c => channelRow(c, favBtn(c),
+    '<div class="handle" title="Drag to reorder" aria-label="Drag to reorder" onpointerdown="favDown(event)">⠿</div>',
+    `data-id="${esc(c.id)}"`)).join('')
     : '<div class="empty">No favorites yet. Tap ♡ on any channel here, or long-press OK on the TV.</div>';
 
   $('#autoList').innerHTML = s.autoFavorites.length ? s.autoFavorites.map(c => channelRow(c, favBtn(c))).join('')
@@ -339,7 +379,7 @@ function render() {
   const d = ms => ms ? new Date(ms).toLocaleString() : 'never';
   $('#syncInfo').textContent = `${s.sync.running ? s.sync.message + ' · ' : ''}Channels: ${d(st.lastChannelSync)} · Guide: ${d(st.lastGuideSync)} · Stream check: ${d(st.lastProbe)} · Source: ${st.catalogOrigin || '—'}${s.sync.error ? ' · Error: ' + s.sync.error : ''}`;
 }
-async function refresh() { try { state = await api('state'); render(); } catch (e) { if (e.message !== 'pin') console.warn(e); } }
+async function refresh() { try { const s = await api('state'); if (drag) return; state = s; render(); } catch (e) { if (e.message !== 'pin') console.warn(e); } }
 
 // Update every favorite button for this channel right away, then confirm with the TV.
 function setFavUI(id, on) {
@@ -355,10 +395,73 @@ async function fav(id, force) {
 }
 async function play(id) { const c = known.get(id); toast(`▶ Playing ${c ? c.name : ''} on TV`); await safely(() => post('player', { action: 'play', channelId: id })); setTimeout(loadNow, 1500); }
 async function hide(id, on) { await safely(() => post('hidden', { channelId: id, on })); toast(on ? 'Hidden' : 'Visible again'); refresh(); search(); }
-async function move(i, d) {
-  const ids = state.favorites.map(c => c.id);
-  [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
-  await safely(() => post('favorites/order', { ids }, 'PUT')); refresh();
+
+// ------------------------------------------------------------------ favorites: drag to reorder
+// Pointer events on the ⠿ handle (touch-action: none, so a touch drags the row instead of scrolling).
+let drag = null;
+function favDown(e) {
+  if (drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  e.preventDefault();
+  const handle = e.currentTarget, row = handle.closest('.row');
+  const rows = [...$('#favList').querySelectorAll('.row[data-id]')];
+  const sy = window.scrollY;
+  drag = {
+    handle, row, rows, from: rows.indexOf(row), to: rows.indexOf(row), pid: e.pointerId,
+    startY: e.clientY + sy, y: e.clientY, h: row.offsetHeight, raf: 0,
+    mids: rows.map(r => { const b = r.getBoundingClientRect(); return b.top + sy + b.height / 2; }),
+  };
+  try { handle.setPointerCapture(e.pointerId); } catch {}
+  row.classList.add('dragging'); document.body.classList.add('dragging');
+  rows.forEach(r => { if (r !== row) r.style.transition = 'transform .15s'; });
+  handle.onpointermove = favMove;
+  handle.onpointerup = handle.onpointercancel = favUp;
+  drag.raf = requestAnimationFrame(favAutoScroll);
+  if (navigator.vibrate) navigator.vibrate(10);
+}
+function favMove(e) { if (drag && e.pointerId === drag.pid) { drag.y = e.clientY; favLayout(); } }
+function favLayout() {
+  const d = drag, m = d.mids;
+  // Keep the row within the list.
+  const dy = Math.max(m[0] - m[d.from], Math.min(m[m.length - 1] - m[d.from], d.y + window.scrollY - d.startY));
+  const center = m[d.from] + dy;
+  d.row.style.transform = `translateY(${dy}px)`;
+  let to = d.from;
+  d.rows.forEach((r, j) => {
+    let shift = 0;
+    if (j < d.from && center < m[j]) { shift = d.h; to--; }
+    if (j > d.from && center > m[j]) { shift = -d.h; to++; }
+    if (r !== d.row) r.style.transform = shift ? `translateY(${shift}px)` : '';
+  });
+  d.to = to;
+}
+// Scroll the page while the finger is held near the top or bottom edge.
+function favAutoScroll() {
+  if (!drag) return;
+  const top = $('header').getBoundingClientRect().bottom, bottom = window.innerHeight, edge = 64;
+  let v = 0;
+  if (drag.y < top + edge) v = -Math.ceil((top + edge - drag.y) / 5);
+  else if (drag.y > bottom - edge) v = Math.ceil((drag.y - bottom + edge) / 5);
+  if (v) { const before = window.scrollY; window.scrollBy(0, v); if (window.scrollY !== before) favLayout(); }
+  drag.raf = requestAnimationFrame(favAutoScroll);
+}
+async function favUp(e) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const d = drag; drag = null;
+  cancelAnimationFrame(d.raf);
+  d.handle.onpointermove = d.handle.onpointerup = d.handle.onpointercancel = null;
+  d.rows.forEach(r => { r.style.transform = ''; r.style.transition = ''; });
+  d.row.classList.remove('dragging'); document.body.classList.remove('dragging');
+  if (d.to === d.from) return;
+  const ids = d.rows.map(r => r.dataset.id);
+  const [moved] = ids.splice(d.from, 1); ids.splice(d.to, 0, moved);
+  // Show the new order (and numbers) right away, then save it on the TV.
+  const byId = new Map(state.favorites.map(c => [c.id, c]));
+  state.favorites = ids.map(id => byId.get(id)).filter(Boolean);
+  state.favorites.forEach((c, i) => c.number = i + 1);
+  render();
+  try { await post('favorites/order', { ids }, 'PUT'); toast('Order saved'); }
+  catch (err) { if (err.message !== 'pin') toast('Could not save the order'); }
+  refresh();
 }
 async function addSource(preset) {
   const body = preset || { type: $('#srcType').value, name: $('#srcName').value, url: $('#srcUrl').value };
@@ -490,6 +593,74 @@ async function ctl(action, index) {
   setTimeout(loadNow, 900);
 }
 
+// ------------------------------------------------------------------ remote
+let rcTimer, rcData = null, kpDigits = '';
+async function loadRemote() {
+  clearTimeout(rcTimer);
+  try { rcData = await api('remote'); renderRemote(); }
+  catch (e) { if (e.message !== 'pin') $('#rcNow').innerHTML = '<div class="empty">Can’t reach the TV. Is the ipgtv app open?</div>'; }
+  if (currentTab === 'remote' && !document.hidden) rcTimer = setTimeout(loadRemote, 3000);
+}
+function renderRemote() {
+  const r = rcData, c = r.channel;
+  if (!c) {
+    $('#rcNow').innerHTML = '<div class="empty">Nothing is playing. CH + or CH − starts channel 1.</div>';
+  } else {
+    remember([c]);
+    const [stText, stCls] = statusLabel[r.status] || [r.status, ''];
+    const p = r.program, nx = r.next;
+    $('#rcNow').innerHTML = `<div class="hero">${logo(c, 'logoimg big')}<div class="grow">
+        <h1>${c.number ? `<span style="color:var(--secondary)">${c.number}</span> ` : ''}${esc(c.name)}</h1>
+        <div style="margin-top:6px"><span class="tag ${stCls}">${stText}</span></div></div></div>
+      <div class="prog">${p ? `<div class="sub">NOW · ${hhmm(p.start)} – ${hhmm(p.stop)}</div><div class="t">${esc(p.title)}</div>
+          <div class="progress"><i style="width:${pct(p)}%"></i></div>` : '<div class="d">No guide information for this channel.</div>'}
+        ${nx ? `<div class="sub">Next · ${hhmm(nx.start)} ${esc(nx.title)}</div>` : ''}</div>`;
+  }
+  const v = r.volume, usable = v && !v.fixed;
+  document.querySelectorAll('#remote .vol').forEach(b => b.disabled = !usable);
+  $('#rcVol').textContent = !v ? 'Volume control unavailable.' : v.fixed ? 'Volume is fixed on this device (HDMI). Use the TV remote for volume.'
+    : `Volume ${v.level}/${v.max}${v.muted ? ' · muted' : ''}`;
+  $('#muteBtn').textContent = v && v.muted ? '🔊 Unmute' : '🔇 Mute';
+}
+function rcError(e, fallback = 'TV did not respond') {
+  if (e.message === 'pin') return;
+  toast(e.message === 'HTTP 503' ? 'Open ipgtv on the TV first' : fallback);
+}
+async function rc(action) {
+  const labels = { up: 'Channel +', down: 'Channel −', previous: 'Previous channel', stop: 'Stopped', 'next-source': 'Next source', guide: 'Guide' };
+  toast(labels[action] || action);
+  try { await post('player', { action }); } catch (e) { return rcError(e); }
+  setTimeout(loadRemote, 900);
+}
+async function vol(action) {
+  try {
+    const v = await post('volume', { action });
+    if (rcData) { rcData.volume = v; renderRemote(); }
+    if (navigator.vibrate) navigator.vibrate(10);
+  } catch (e) { rcError(e, 'Volume did not change'); }
+}
+function kpRender() {
+  $('#kpNum').textContent = kpDigits || '–';
+  $('#kpGo').disabled = !kpDigits;
+}
+function kpPress(k) {
+  if (k === 'del') kpDigits = kpDigits.slice(0, -1);
+  else if (k === 'go') return kpGo();
+  else if (kpDigits.length < 4) kpDigits = (kpDigits + k).replace(/^0+/, '');
+  kpRender();
+}
+async function kpGo() {
+  const n = +kpDigits; if (!n) return;
+  kpDigits = ''; kpRender();
+  try {
+    const c = await post('player', { action: 'number', number: n });
+    remember([c]); toast(`▶ ${c.number} · ${c.name}`); $('#kpHint').textContent = `Last: ${c.number} · ${c.name}`;
+  } catch (e) { return rcError(e, e.message === 'HTTP 404' ? `No channel ${n}` : 'TV did not respond'); }
+  setTimeout(loadRemote, 900);
+}
+$('#kp').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'].map(k =>
+  `<button class="btn ${k === 'go' ? 'primary' : ''}" ${k === 'go' ? 'id="kpGo" disabled' : ''} onclick="kpPress('${k}')">${k === 'del' ? '⌫' : k === 'go' ? 'Go' : k}</button>`).join('');
+
 // ------------------------------------------------------------------ guide
 const PX_MIN = 4, CH_W = 96;
 const guide = { filter: safeGet('guideFilter') || 'fav', offset: 0, rows: [], loaded: false, from: 0, to: 0, total: 0, busy: false, seq: 0, failed: false };
@@ -580,7 +751,11 @@ function boot() {
   refresh().then(() => openTab(safeGet('tab') || 'now'));
 }
 setInterval(() => { if (!document.hidden && !$('#app').hidden) refresh(); }, 6000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && currentTab === 'now') loadNow(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (currentTab === 'now') loadNow();
+  if (currentTab === 'remote') loadRemote();
+});
 pin ? boot() : showPin();
 </script>
 </body>

@@ -135,10 +135,13 @@ is alive. Tabs:
 - **Now**: what the TV is playing: current show with progress and description, up next,
   remote buttons (channel ▲ ▼, last channel, stop), sources with quality/language,
   audio and subtitle tracks, and related channels (tap to play).
+- **Remote**: what's on now (channel and programme), CH + / CH −, last channel, stop, next source,
+  guide, volume and mute (when the device's volume isn't fixed by HDMI), and a number pad that jumps
+  to a channel number like the TV's number keys. CH + / CH − with nothing playing starts channel 1.
 - **Guide**: a phone-sized timeline (4 hours, 40 channels per page) with the same filters
   as the TV. Tap a show for details and "Watch on TV".
 - **Channels**: search (results as you type) with favorite, hide and play buttons.
-- **Favorites**: reorder favorites; auto favorites; health counts.
+- **Favorites**: drag ⠿ to reorder favorites (the order sets their channel numbers); auto favorites; health counts.
 - **Settings**: filters, home country, data URL, refresh / stream check, extra M3U/XMLTV sources.
 
 Refresh from a computer over ADB:

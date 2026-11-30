@@ -74,9 +74,12 @@ class MainActivity : ComponentActivity() {
             graph.remote.collect { cmd ->
                 when (cmd) {
                     is RemoteCommand.Play -> vm.playById(cmd.channelId)
-                    is RemoteCommand.Step -> if (vm.playerOpen) vm.player.channelStep(cmd.delta)
-                    RemoteCommand.Previous -> if (vm.playerOpen) vm.player.previousChannel()
+                    is RemoteCommand.Step -> vm.remoteStep(cmd.delta)
+                    RemoteCommand.Previous -> vm.remotePrevious()
                     RemoteCommand.Stop -> if (vm.playerOpen) vm.closePlayer()
+                    is RemoteCommand.Number -> vm.playNumber(cmd.number)
+                    RemoteCommand.NextSource -> if (vm.playerOpen) vm.player.nextSource()
+                    RemoteCommand.Guide -> vm.openGuide()
                     is RemoteCommand.Source -> if (vm.playerOpen) vm.player.playSource(cmd.index)
                     is RemoteCommand.Subtitles -> if (vm.playerOpen) vm.player.selectSubtitles(cmd.index?.let { vm.player.state.value.textTracks.getOrNull(it) })
                     is RemoteCommand.Audio -> if (vm.playerOpen) vm.player.state.value.audioTracks.getOrNull(cmd.index)?.let { vm.player.selectAudio(it) }
