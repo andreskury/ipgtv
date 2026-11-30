@@ -75,7 +75,7 @@ fun SearchScreen(vm: MainViewModel) {
                 Text(if (includeAll) "Searching all channels" else "Searching your lineup")
             }
             Spacer(Modifier.width(18.dp))
-            Text("${results.size} results", color = Palette.muted)
+            Text(if (query.isBlank()) "Type to search ${if (includeAll) catalog.all.size else catalog.lineup.size} channels" else "${results.size} results", color = Palette.muted)
         }
         Spacer(Modifier.height(20.dp))
         LazyVerticalGrid(

@@ -5,9 +5,22 @@
     "followVariant": true
   },
   "epg": {
-    "countries": ["AR", "UY", "CL", "ES", "MX", "US", "GB"],
-    "preferLangs": ["es", "en"],
-    "maxChannels": 900,
+    "countries": [
+      "US",
+      "UK",
+      "CA",
+      "AU",
+      "AR",
+      "ES",
+      "MX",
+      "UY",
+      "CL"
+    ],
+    "preferLangs": [
+      "en",
+      "es"
+    ],
+    "maxChannels": 2500,
     "extraChannels": [],
     "onlyHealthy": true
   }

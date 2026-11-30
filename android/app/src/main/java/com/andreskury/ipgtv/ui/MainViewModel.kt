@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-enum class Tab(val title: String) { HOME("Home"), GUIDE("Guide"), SEARCH("Search"), SETTINGS("Settings") }
+enum class Tab(val title: String) { HOME("Home"), BROWSE("Browse"), GUIDE("Guide"), SEARCH("Search"), SETTINGS("Settings") }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -38,6 +38,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var tab by mutableStateOf(Tab.HOME)
     var playerOpen by mutableStateOf(false)
         private set
+    /** Open category/country page ("cat:music", "country:US"), or null. */
+    var browseKey by mutableStateOf<String?>(null)
+        private set
+
+    fun openBrowse(key: String) { browseKey = key }
+    fun closeBrowse() { browseKey = null }
     /** Card to focus when we come back from the player. */
     var restoreFocusId by mutableStateOf<String?>(null)
     var probeProgress by mutableStateOf<Pair<Int, Int>?>(null)

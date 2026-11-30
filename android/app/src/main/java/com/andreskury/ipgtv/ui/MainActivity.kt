@@ -1,5 +1,6 @@
 package com.andreskury.ipgtv.ui
 
+import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -33,6 +34,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.tv.material3.Button
+import com.andreskury.ipgtv.ui.screens.BrowsePage
+import com.andreskury.ipgtv.ui.screens.BrowseScreen
 import androidx.lifecycle.lifecycleScope
 import androidx.tv.material3.Tab
 import androidx.tv.material3.TabDefaults
@@ -78,21 +87,53 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun App(vm: MainViewModel) {
+    val activity = LocalContext.current as? Activity
+    var confirmExit by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(Palette.bg)) {
-        Column(Modifier.fillMaxSize()) {
-            TopBar(vm)
-            Crossfade(vm.tab, label = "tab") { tab ->
-                when (tab) {
-                    Tab.HOME -> HomeScreen(vm)
-                    Tab.GUIDE -> GuideScreen(vm)
-                    Tab.SEARCH -> SearchScreen(vm)
-                    Tab.SETTINGS -> SettingsScreen(vm)
+        val browse = vm.browseKey
+        if (browse != null) {
+            // Rendered instead of the tabs (not on top) so D-pad focus can't wander behind it.
+            BrowsePage(vm, browse)
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                TopBar(vm)
+                Crossfade(vm.tab, label = "tab") { tab ->
+                    when (tab) {
+                        Tab.HOME -> HomeScreen(vm)
+                        Tab.BROWSE -> BrowseScreen(vm)
+                        Tab.GUIDE -> GuideScreen(vm)
+                        Tab.SEARCH -> SearchScreen(vm)
+                        Tab.SETTINGS -> SettingsScreen(vm)
+                    }
                 }
             }
         }
         if (vm.playerOpen) PlayerScreen(vm)
     }
-    BackHandler(enabled = !vm.playerOpen && vm.tab != Tab.HOME) { vm.tab = Tab.HOME }
+    BackHandler(enabled = !vm.playerOpen && vm.browseKey != null) { vm.closeBrowse() }
+    BackHandler(enabled = !vm.playerOpen && vm.browseKey == null && vm.tab != Tab.HOME) { vm.tab = Tab.HOME }
+    BackHandler(enabled = !vm.playerOpen && vm.browseKey == null && vm.tab == Tab.HOME) { confirmExit = true }
+    if (confirmExit) ExitDialog(onStay = { confirmExit = false }, onExit = { activity?.finish() })
+}
+
+@Composable
+private fun ExitDialog(onStay: () -> Unit, onExit: () -> Unit) {
+    val stay = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(80); runCatching { stay.requestFocus() } }
+    // Dialog is its own window: focus stays in it and Back dismisses it.
+    Dialog(onDismissRequest = onStay) {
+        Column(
+            Modifier.background(Palette.surface, RoundedCornerShape(24.dp)).padding(horizontal = 40.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("Exit ipgtv?", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = Palette.text)
+            Spacer(Modifier.height(24.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Button(onClick = onStay, modifier = Modifier.focusRequester(stay)) { Text("Stay") }
+                Button(onClick = onExit) { Text("Exit") }
+            }
+        }
+    }
 }
 
 @Composable
@@ -103,8 +144,9 @@ private fun TopBar(vm: MainViewModel) {
         val f = SimpleDateFormat("HH:mm", Locale.getDefault())
         while (true) { clock = f.format(Date()); delay(15_000) }
     }
-    val tabFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(300); runCatching { tabFocus.requestFocus() } }
+    val tabFocus = remember { com.andreskury.ipgtv.ui.Tab.entries.map { FocusRequester() } }
+    // Focus the current tab on start and when returning from a category page.
+    LaunchedEffect(Unit) { delay(300); runCatching { tabFocus[vm.tab.ordinal].requestFocus() } }
 
     Row(
         Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 24.dp, bottom = 8.dp),
@@ -134,7 +176,7 @@ private fun TopBar(vm: MainViewModel) {
                 Tab(
                     selected = vm.tab == t,
                     onFocus = { vm.tab = t },
-                    modifier = if (i == 0) Modifier.focusRequester(tabFocus) else Modifier,
+                    modifier = Modifier.focusRequester(tabFocus[i]),
                     colors = TabDefaults.pillIndicatorTabColors(contentColor = Palette.muted, selectedContentColor = Palette.text, focusedContentColor = Palette.text),
                 ) {
                     Text(t.title, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))

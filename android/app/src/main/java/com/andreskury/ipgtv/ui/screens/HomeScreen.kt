@@ -56,7 +56,8 @@ import com.andreskury.ipgtv.ui.theme.Palette
 import com.andreskury.ipgtv.ui.theme.color
 import com.andreskury.ipgtv.ui.theme.label
 
-private data class HomeRow(val key: String, val title: String, val channels: List<Channel>)
+/** [browseKey] set = row has a "See all" page; [total] = channels on that page. */
+private data class HomeRow(val key: String, val title: String, val channels: List<Channel>, val browseKey: String? = null, val total: Int = channels.size)
 
 private val CATEGORY_ORDER = listOf("news", "sports", "movies", "series", "entertainment", "general", "music", "kids", "documentary", "culture", "lifestyle", "religious")
 
@@ -66,7 +67,7 @@ private fun buildRows(c: Catalog, home: String, countryName: String?, categories
     if (c.autoFavorites.isNotEmpty()) rows += HomeRow("auto", "For you right now", c.autoFavorites)
     if (c.recent.isNotEmpty()) rows += HomeRow("recent", "Recently watched", c.recent)
     val homeCh = c.lineup.filter { it.country == home && !it.favorite }
-    if (homeCh.isNotEmpty()) rows += HomeRow("home", "${flagOf(home)}  ${countryName ?: home}", homeCh.take(60))
+    if (homeCh.isNotEmpty()) rows += HomeRow("home", "${flagOf(home)}  ${countryName ?: home}", homeCh.take(40), "country:$home", homeCh.size)
     val working = c.lineup.filter { it.health == Health.WORKING && !it.favorite }
     if (working.isNotEmpty()) rows += HomeRow("working", "Verified on this TV", working.take(60))
     val byCat = HashMap<String, MutableList<Channel>>()
@@ -75,7 +76,7 @@ private fun buildRows(c: Catalog, home: String, countryName: String?, categories
     for (cat in cats) {
         val list = byCat[cat]!!
         if (list.size < 4) continue
-        rows += HomeRow("cat:$cat", categories[cat] ?: cat.replaceFirstChar { it.uppercase() }, list.take(60))
+        rows += HomeRow("cat:$cat", categories[cat] ?: cat.replaceFirstChar { it.uppercase() }, list.take(40), "cat:$cat", list.size)
     }
     return rows
 }
@@ -111,7 +112,7 @@ fun HomeScreen(vm: MainViewModel) {
         ) {
             items(rows, key = { it.key }) { row ->
                 Column {
-                    SectionTitle(row.title, Modifier.padding(start = 48.dp, bottom = 10.dp))
+                    SectionTitle(if (row.browseKey != null) "${row.title}  ·  ${row.total}" else row.title, Modifier.padding(start = 48.dp, bottom = 10.dp))
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 48.dp),
                         horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -127,6 +128,7 @@ fun HomeScreen(vm: MainViewModel) {
                                 onFocusRestored = { vm.restoreFocusId = null },
                             )
                         }
+                        row.browseKey?.let { bk -> item(key = row.key + ":all") { SeeAllCard(row.total) { vm.openBrowse(bk) } } }
                     }
                 }
             }

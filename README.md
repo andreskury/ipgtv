@@ -61,13 +61,19 @@ If you use a different repo name or host, change `DEFAULT_PIPELINE_URL` in
 **Home**
 - Rows: Favorites, "For you right now" (auto favorites), Recently watched, home country,
   "Verified on this TV", then one row per category.
+- Each country and category row ends with a **See all** tile that opens its own page.
 - **Long-press OK** toggles a favorite.
+- **Back** on Home asks before exiting.
+
+**Browse**: a tile for every category and country. A category page lists its channels with a
+sidebar grouped by country (home country first). A country page groups by category.
 
 **Player**
 - **▲/▼** or **CH+/CH−**: zap through the current list.
 - **◀**: channel list with what's on now.
 - **▶**: info bar.
-- **OK**: actions (favorite, next source, retry, previous channel, hide).
+- **OK**: actions (channel list, next source, retry, previous channel, favorite, hide).
+  Opening the bar never triggers a button by itself.
 - **Number keys**: jump to a channel number.
 - **Back**: close.
 
@@ -81,7 +87,7 @@ filter mode, adult content toggle.
 ### Channel numbers
 
 Favorites come first, in the order you set on the phone. Then every other visible channel:
-home country first, then by health, then by name.
+home country (default `US`) first, then by health, then by name.
 
 ### Health ("known working")
 
@@ -126,13 +132,13 @@ Edit `pipeline/config.json`:
 
 ```json
 "epg": {
-  "countries": ["AR", "UY", "CL", "ES", "MX", "US", "GB"],
-  "maxChannels": 900,
+  "countries": ["US", "UK", "CA", "AU", "AR", "ES", "MX", "UY", "CL"],
+  "maxChannels": 2500,
   "extraChannels": ["CNNInternational.us"]
 }
 ```
 
-More channels make the grab take longer. The job has a 3-hour EPG budget. You can also add
+iptv-org uses `UK` (not `GB`) for the United Kingdom. More channels make the grab take longer. The job has a 3-hour EPG budget. You can also add
 any XMLTV URL from the companion page; the app matches it by channel id, or by display
 name when the ids don't match.
 

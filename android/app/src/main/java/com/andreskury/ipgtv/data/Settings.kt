@@ -17,7 +17,7 @@ data class AppSettings(
     val usePipelineGuide: Boolean = true,
     val filterMode: FilterMode = FilterMode.HIDE_DEAD,
     val showNsfw: Boolean = false,
-    val homeCountry: String = "AR",
+    val homeCountry: String = "US",
     /** Empty = all countries. ISO 3166-1 alpha-2. */
     val countries: List<String> = emptyList(),
     /** Empty = all languages. ISO 639-3 (spa, eng, ...). */
@@ -30,7 +30,11 @@ data class AppSettings(
     val lastProbe: Long = 0,
     val lastChannelId: String? = null,
     val catalogOrigin: String = "",
-)
+    /** Bumped when defaults change in a way existing installs should pick up. */
+    val version: Int = 1,
+) {
+    companion object { const val CURRENT_VERSION = 2 }
+}
 
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -42,8 +46,15 @@ class SettingsStore(context: Context) {
 
     private fun load(): AppSettings {
         val raw = prefs.getString("json", null)
-        val s = raw?.let { runCatching { json.decodeFromString<AppSettings>(it) }.getOrNull() } ?: AppSettings()
-        return if (s.companionPin.isBlank()) s.copy(companionPin = (100000..999999).random().toString()).also { save(it) } else s
+        val s = raw?.let { runCatching { json.decodeFromString<AppSettings>(it) }.getOrNull() } ?: AppSettings(version = AppSettings.CURRENT_VERSION)
+        var out = s
+        if (raw != null && out.version < 2) {
+            // v2: the app is US-focused by default.
+            out = out.copy(homeCountry = if (out.homeCountry == "AR") "US" else out.homeCountry, version = 2)
+        }
+        if (out.companionPin.isBlank()) out = out.copy(companionPin = (100000..999999).random().toString())
+        if (out != s) save(out)
+        return out
     }
 
     private fun save(s: AppSettings) {

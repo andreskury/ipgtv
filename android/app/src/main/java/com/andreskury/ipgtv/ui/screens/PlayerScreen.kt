@@ -1,5 +1,6 @@
 package com.andreskury.ipgtv.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -107,14 +108,28 @@ fun PlayerScreen(vm: MainViewModel) {
         catalog.lineup.getOrNull((n ?: 0) - 1)?.let { vm.play(it, catalog.lineup) }
     }
 
+    // Back goes through the system back dispatcher (predictive back), not key events.
+    BackHandler { if (overlay != Overlay.NONE) overlay = Overlay.NONE else vm.closePlayer() }
+
     Box(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
             .focusRequester(rootFocus)
             .onPreviewKeyEvent { e ->
-                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val k = e.key
+                val isOk = k == Key.DirectionCenter || k == Key.Enter || k == Key.NumPadEnter
+                val bare = overlay == Overlay.NONE || overlay == Overlay.INFO
+                // Open the action bar on key *up*: opening it on key down let the same press's
+                // key up "click" the newly focused button.
+                if (isOk && bare) {
+                    if (e.type == KeyEventType.KeyUp) overlay = Overlay.ACTIONS
+                    return@onPreviewKeyEvent true
+                }
+                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                // Keep focus inside the player: the screens underneath are still composed.
+                if (overlay == Overlay.ACTIONS && (k == Key.DirectionUp || k == Key.DirectionDown)) return@onPreviewKeyEvent true
+                if (overlay == Overlay.LIST && k == Key.DirectionRight) { overlay = Overlay.NONE; return@onPreviewKeyEvent true }
                 // Digits always work.
                 val digit = when (k) {
                     Key.Zero, Key.NumPad0 -> 0; Key.One, Key.NumPad1 -> 1; Key.Two, Key.NumPad2 -> 2
@@ -127,16 +142,11 @@ fun PlayerScreen(vm: MainViewModel) {
                     Key.ChannelUp -> { vm.player.channelStep(1); true }
                     Key.ChannelDown -> { vm.player.channelStep(-1); true }
                     Key.LastChannel -> { vm.player.previousChannel(); true }
-                    Key.Back, Key.Escape -> {
-                        if (overlay == Overlay.ACTIONS || overlay == Overlay.LIST || overlay == Overlay.INFO) overlay = Overlay.NONE else vm.closePlayer()
-                        true
-                    }
                     else -> if (overlay == Overlay.NONE || overlay == Overlay.INFO) when (k) {
                         Key.DirectionUp -> { vm.player.channelStep(-1); true }
                         Key.DirectionDown -> { vm.player.channelStep(1); true }
                         Key.DirectionLeft -> { overlay = Overlay.LIST; true }
                         Key.DirectionRight, Key.Info, Key.Menu -> { overlay = Overlay.INFO; infoTick++; true }
-                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { overlay = Overlay.ACTIONS; true }
                         else -> false
                     } else false
                 }
@@ -193,7 +203,7 @@ fun PlayerScreen(vm: MainViewModel) {
             enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            ch?.let { InfoBar(it, st.streamIndex, st.resolution, nowNext, overlay == Overlay.ACTIONS, vm) { overlay = Overlay.NONE } }
+            ch?.let { InfoBar(it, st.streamIndex, st.resolution, nowNext, overlay == Overlay.ACTIONS, vm, openList = { overlay = Overlay.LIST }) { overlay = Overlay.NONE } }
         }
 
         AnimatedVisibility(
@@ -213,6 +223,7 @@ private fun InfoBar(
     nowNext: List<ProgramEntity>,
     actions: Boolean,
     vm: MainViewModel,
+    openList: () -> Unit,
     close: () -> Unit,
 ) {
     val now = nowNext.firstOrNull { it.start <= System.currentTimeMillis() }
@@ -257,12 +268,13 @@ private fun InfoBar(
         if (actions) {
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = { vm.toggleFavorite(ch.id) }, modifier = Modifier.focusRequester(firstAction)) {
-                    Text(if (ch.favorite) "♥ Remove favorite" else "♡ Add favorite")
-                }
+                Button(onClick = openList, modifier = Modifier.focusRequester(firstAction)) { Text("Channel list") }
                 if (ch.streams.size > 1) Button(onClick = { vm.player.nextSource() }) { Text("Next source") }
                 Button(onClick = { vm.player.retry() }) { Text("Retry") }
                 Button(onClick = { vm.player.previousChannel(); close() }) { Text("Previous channel") }
+                Button(onClick = { vm.toggleFavorite(ch.id) }) {
+                    Text(if (ch.favorite) "♥ Remove favorite" else "♡ Add favorite")
+                }
                 Button(onClick = { vm.hide(ch.id); vm.player.channelStep(1); close() }) { Text("Hide channel") }
             }
             Spacer(Modifier.height(8.dp))
