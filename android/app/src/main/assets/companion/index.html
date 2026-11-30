@@ -401,19 +401,43 @@ $('#q').oninput = () => { clearTimeout(qTimer); $('#qStatus').innerHTML = '<span
 $('#qAll').onchange = search;
 
 // ------------------------------------------------------------------ now watching
-let nowTimer, showAllSources = false, lastNowId = null;
+let nowTimer, showAllSources = false, lastNowId = null, lastNowSig = null;
 async function loadNow() {
   clearTimeout(nowTimer);
-  try { nowData = await api('now'); renderNow(); } catch (e) { if (e.message !== 'pin') $('#nowBody').innerHTML = '<div class="empty">Can’t reach the TV. Is the ipgtv app open?</div>'; }
+  try {
+    const fresh = await api('now');
+    const sig = JSON.stringify(fresh);
+    // Only rebuild when something changed; otherwise just move the progress bar.
+    if (sig !== lastNowSig) { lastNowSig = sig; nowData = fresh; renderNow(); }
+    else updateNowProgress();
+  } catch (e) { if (e.message !== 'pin') $('#nowBody').innerHTML = '<div class="empty">Can’t reach the TV. Is the ipgtv app open?</div>'; }
   if (currentTab === 'now' && !document.hidden) nowTimer = setTimeout(loadNow, 4000);
 }
 const statusLabel = { PLAYING: ['Playing', 'hi'], LOADING: ['Tuning…', ''], BUFFERING: ['Buffering…', ''], FAILED: ['Not working', ''], IDLE: ['Idle', ''] };
+function updateNowProgress() {
+  const n = nowData; if (!n || !n.channel) return;
+  const cur = n.programs.find(p => p.start <= Date.now() && p.stop > Date.now());
+  const bar = document.querySelector('#nowBody .progress i');
+  if (cur && bar) bar.style.width = pct(cur) + '%';
+}
 function renderNow() {
+  // Keep horizontal scroll positions (related channels, favorites strip) and the page position.
+  const keep = {};
+  document.querySelectorAll('#nowBody [data-keep]').forEach(el => keep[el.dataset.keep] = el.scrollLeft);
+  const y = window.scrollY;
+  const sameChannel = !!(nowData.channel && nowData.channel.id === lastNowId);
+  renderNowInner();
+  if (sameChannel) {
+    document.querySelectorAll('#nowBody [data-keep]').forEach(el => { if (keep[el.dataset.keep] != null) el.scrollLeft = keep[el.dataset.keep]; });
+  }
+  window.scrollTo(0, y);
+}
+function renderNowInner() {
   const n = nowData;
   if (!n.channel) {
     const favs = state ? state.favorites.slice(0, 12) : [];
     $('#nowBody').innerHTML = `<div class="card"><div class="empty">Nothing is playing on the TV.</div></div>
-      ${favs.length ? `<h2>Start a favorite</h2><div class="hscroll">${favs.map(tile).join('')}</div>` : ''}`;
+      ${favs.length ? `<h2>Start a favorite</h2><div class="hscroll" data-keep="favs">${favs.map(tile).join('')}</div>` : ''}`;
     return;
   }
   if (n.channel.id !== lastNowId) { lastNowId = n.channel.id; showAllSources = false; }
@@ -453,7 +477,7 @@ function renderNow() {
     ${n.subtitles.length ? `<h2>Subtitles</h2><div class="card">${opts(
         [{ index: null, selected: !n.subtitlesOn, html: '<div class="name">Off</div>' }, ...n.subtitles.map(t => ({ ...t, html: `<div class="name">${esc(t.label)}</div>` }))],
         t => t.selected, t => `ctl('subtitles', ${t.index})`)}</div>` : ''}
-    ${n.related.length ? `<h2>Related channels</h2><div class="hscroll">${n.related.map(r => tile(remember([r.channel])[0], r.now)).join('')}</div>` : ''}`;
+    ${n.related.length ? `<h2>Related channels</h2><div class="hscroll" data-keep="related">${n.related.map(r => tile(remember([r.channel])[0], r.now)).join('')}</div>` : ''}`;
 }
 function tile(c, nowTitle) {
   return `<div class="tile" onclick="play('${esc(c.id)}')">${logo(c)}<div class="name" style="font-size:13px">${esc(c.name)}</div>

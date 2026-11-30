@@ -1,0 +1,11 @@
+- generic [ref=f1e2]:
+  - banner [ref=f1e3]:
+    - generic [ref=f1e4]: ipgtv
+    - navigation [ref=f1e6]:
+      - button "Now" [ref=f1e7]
+      - button "Guide" [ref=f1e8]
+      - button "Channels" [ref=f1e9]
+      - button "Favorites" [ref=f1e10]
+      - button "Settings" [ref=f1e11]
+  - main [ref=f1e12]:
+    - generic [ref=f1e13]: Loading…

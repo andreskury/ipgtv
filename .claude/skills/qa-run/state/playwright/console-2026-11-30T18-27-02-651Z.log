@@ -1,0 +1,6 @@
+[   24358ms] [ERROR] Failed to load resource: net::ERR_EMPTY_RESPONSE @ http://localhost:8765/api/state:0
+[   24358ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[   24358ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
