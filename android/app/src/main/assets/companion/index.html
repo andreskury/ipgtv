@@ -41,7 +41,7 @@
   .sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
   .WORKING { background: var(--ok); } .LIKELY { background: var(--likely); } .UNKNOWN { background: var(--unk); } .DEAD { background: var(--dead); }
-  .btn { border: 1px solid var(--border); background: var(--surface2); color: var(--text); border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; flex: none; transition: transform .1s, background .15s; }
+  .btn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--border); background: var(--surface2); color: var(--text); border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; flex: none; transition: transform .1s, background .15s; }
   .btn.icon { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; font-size: 17px; }
   .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
   .btn.fav { color: var(--primary); }

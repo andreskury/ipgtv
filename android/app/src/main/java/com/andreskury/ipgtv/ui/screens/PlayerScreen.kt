@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -174,6 +176,11 @@ fun PlayerScreen(vm: MainViewModel) {
                     isFocusable = false
                     keepScreenOn = true
                 }
+            },
+            // Hide captions while panels cover the bottom of the screen.
+            update = { v ->
+                v.subtitleView?.visibility =
+                    if (overlay == Overlay.ACTIONS || overlay == Overlay.GUIDE || overlay == Overlay.INFO) android.view.View.INVISIBLE else android.view.View.VISIBLE
             },
             modifier = Modifier.fillMaxSize(),
         )
@@ -370,7 +377,10 @@ private fun InfoBar(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (ch.number > 0) { Text("${ch.number}", fontSize = 22.sp, color = Palette.secondary, fontWeight = FontWeight.Bold); Spacer(Modifier.width(12.dp)) }
                     Text(ch.name, fontSize = 28.sp, color = Palette.text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.width(14.dp))
+                }
+                Spacer(Modifier.height(6.dp))
+                // Chips never wrap; if there are too many, the last ones are clipped instead of squeezed.
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clipToBounds()) {
                     Chip(ch.health.label(), ch.health.color())
                     Spacer(Modifier.width(8.dp))
                     resolution?.let { Chip(it) }
@@ -394,18 +404,24 @@ private fun InfoBar(
         }
         if (actions) {
             Spacer(Modifier.height(20.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = { open(Overlay.LIST) }, modifier = Modifier.focusRequester(firstAction)) { Text("Channel list") }
-                Button(onClick = { open(Overlay.GUIDE) }) { Text("Guide") }
-                if (ch.streams.size > 1) Button(onClick = { open(Overlay.SOURCES) }) { Text("Sources (${ch.streams.size})") }
-                if (st.audioTracks.size > 1) Button(onClick = { open(Overlay.AUDIO) }) { Text("Audio (${st.audioTracks.size})") }
-                if (st.textTracks.isNotEmpty()) Button(onClick = { open(Overlay.SUBS) }) { Text(if (st.subtitlesOn) "Subtitles: on" else "Subtitles: off") }
-                Button(onClick = { vm.player.retry() }) { Text("Retry") }
-                Button(onClick = { vm.player.previousChannel(); close() }) { Text("Previous channel") }
-                Button(onClick = { vm.toggleFavorite(ch.id) }) {
-                    Text(if (ch.favorite) "♥ Remove favorite" else "♡ Add favorite")
+            // Scrollable row: buttons keep their natural width and the row scrolls with focus.
+            val actions = buildList<Pair<String, () -> Unit>> {
+                add("Channel list" to { open(Overlay.LIST) })
+                add("Guide" to { open(Overlay.GUIDE) })
+                if (ch.streams.size > 1) add("Sources (${ch.streams.size})" to { open(Overlay.SOURCES) })
+                if (st.audioTracks.size > 1) add("Audio (${st.audioTracks.size})" to { open(Overlay.AUDIO) })
+                if (st.textTracks.isNotEmpty()) add((if (st.subtitlesOn) "Subtitles: on" else "Subtitles: off") to { open(Overlay.SUBS) })
+                add("Retry" to { vm.player.retry() })
+                add("Previous channel" to { vm.player.previousChannel(); close() })
+                add((if (ch.favorite) "♥ Remove favorite" else "♡ Add favorite") to { vm.toggleFavorite(ch.id) })
+                add("Hide channel" to { vm.hide(ch.id); vm.player.channelStep(1); close() })
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 48.dp)) {
+                itemsIndexed(actions, key = { i, _ -> i }) { i, (label, action) ->
+                    Button(onClick = action, modifier = if (i == 0) Modifier.focusRequester(firstAction) else Modifier) {
+                        Text(label, maxLines = 1, softWrap = false)
+                    }
                 }
-                Button(onClick = { vm.hide(ch.id); vm.player.channelStep(1); close() }) { Text("Hide channel") }
             }
             Spacer(Modifier.height(8.dp))
             Text("◀ ▶ choose · OK select · Back to close", fontSize = 12.sp, color = Palette.muted)

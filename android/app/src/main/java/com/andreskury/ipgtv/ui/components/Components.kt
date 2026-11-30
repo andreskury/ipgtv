@@ -172,7 +172,7 @@ fun ProgramProgress(p: ProgramEntity, modifier: Modifier = Modifier) {
 fun Chip(text: String, color: Color = Palette.muted) {
     Box(
         Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 3.dp),
-    ) { Text(text, fontSize = 12.sp, color = color, textAlign = TextAlign.Center) }
+    ) { Text(text, fontSize = 12.sp, color = color, textAlign = TextAlign.Center, maxLines = 1, softWrap = false) }
 }
 
 @Composable

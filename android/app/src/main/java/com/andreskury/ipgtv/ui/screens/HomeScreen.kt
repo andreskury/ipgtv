@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -157,7 +158,7 @@ private fun Hero(ch: Channel, nowProgram: ProgramEntity?, vm: MainViewModel) {
                         Text(c.name, style = MaterialTheme.typography.displaySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Palette.text)
                     }
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.clipToBounds()) {
                         Chip(c.health.label(), c.health.color())
                         c.country?.let { Chip("${flagOf(it)} $it") }
                         c.bestQuality?.let { Chip(it, Palette.secondary) }
