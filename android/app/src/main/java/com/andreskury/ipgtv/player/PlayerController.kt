@@ -13,10 +13,14 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLivePlaybackSpeedControl
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
+import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import com.andreskury.ipgtv.AppGraph
 import com.andreskury.ipgtv.data.Channel
 import com.andreskury.ipgtv.data.languageName
@@ -43,6 +47,12 @@ data class PlayerState(
     val audioTracks: List<TrackOption> = emptyList(),
     val textTracks: List<TrackOption> = emptyList(),
     val subtitlesOn: Boolean = false,
+    /** Distinct video heights the stream offers (highest first). More than one = quality can be picked. */
+    val qualityOptions: List<Int> = emptyList(),
+    /** Max video height in use; null = Auto. */
+    val qualityCap: Int? = null,
+    /** Short-lived hint shown over the video (e.g. quality lowered after stalls). */
+    val notice: String? = null,
 )
 
 @OptIn(UnstableApi::class)
@@ -50,11 +60,28 @@ class PlayerController(context: Context, private val g: AppGraph) {
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state.asStateFlow()
 
+    // Adaptive (multi-variant) streams: only trust 60% of the measured bandwidth and wait
+    // longer before stepping quality up, so shaky links settle on a variant they can sustain.
+    private val trackSelector = DefaultTrackSelector(
+        context,
+        AdaptiveTrackSelection.Factory(15_000, 25_000, 25_000, 0.6f),
+    )
+
     val player: ExoPlayer = ExoPlayer.Builder(context)
+        .setTrackSelector(trackSelector)
         .setLoadControl(
             DefaultLoadControl.Builder()
-                // Start fast (zapping), keep a decent buffer once running.
-                .setBufferDurationsMs(12_000, 40_000, 1_000, 2_500)
+                // Start fast (zapping); after a stall, refill 5s before resuming so it doesn't stutter.
+                .setBufferDurationsMs(12_000, 40_000, 1_000, 5_000)
+                .build()
+        )
+        // A live buffer can never be larger than the distance to the live edge. Every stall pushes
+        // the target 4s further back (up to LIVE_MAX_OFFSET_MS), so flaky channels earn a bigger cushion.
+        .setLivePlaybackSpeedControl(
+            DefaultLivePlaybackSpeedControl.Builder()
+                .setTargetLiveOffsetIncrementOnRebufferMs(4_000)
+                .setFallbackMinPlaybackSpeed(0.96f)
+                .setFallbackMaxPlaybackSpeed(1.03f)
                 .build()
         )
         .build().apply {
@@ -74,13 +101,19 @@ class PlayerController(context: Context, private val g: AppGraph) {
     private var reportedSuccess = false
     private var reportedHeight = false
     private var tracks: Tracks = Tracks.EMPTY
+    private var playingHeight = 0
+    private val stallTimes = ArrayDeque<Long>()
+    private var hintedSource = false
 
     init {
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 when (playbackState) {
                     Player.STATE_READY -> onReady()
-                    Player.STATE_BUFFERING -> if (_state.value.status == PlayStatus.PLAYING) _state.value = _state.value.copy(status = PlayStatus.BUFFERING)
+                    Player.STATE_BUFFERING -> if (_state.value.status == PlayStatus.PLAYING) {
+                        _state.value = _state.value.copy(status = PlayStatus.BUFFERING)
+                        onStall()
+                    }
                     else -> Unit
                 }
             }
@@ -89,6 +122,7 @@ class PlayerController(context: Context, private val g: AppGraph) {
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (videoSize.height <= 0) return
+                playingHeight = videoSize.height
                 _state.value = _state.value.copy(resolution = "${videoSize.height}p")
                 val s = _state.value
                 val url = s.channel?.streams?.getOrNull(s.streamIndex)?.url
@@ -134,7 +168,57 @@ class PlayerController(context: Context, private val g: AppGraph) {
                 }
             }
         val textOn = !player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT)
-        _state.value = _state.value.copy(audioTracks = options(C.TRACK_TYPE_AUDIO), textTracks = options(C.TRACK_TYPE_TEXT), subtitlesOn = textOn)
+        val heights = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+            .flatMap { grp -> (0 until grp.length).filter { grp.isTrackSupported(it) }.map { grp.getTrackFormat(it).height } }
+            .filter { it > 0 }.distinct().sortedDescending()
+        _state.value = _state.value.copy(
+            audioTracks = options(C.TRACK_TYPE_AUDIO), textTracks = options(C.TRACK_TYPE_TEXT), subtitlesOn = textOn,
+            qualityOptions = heights,
+        )
+    }
+
+    // ------------------------------------------------------------------ quality
+
+    private fun applyQualityCap(maxHeight: Int?) {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .apply { if (maxHeight == null) clearVideoSizeConstraints() else setMaxVideoSize(Int.MAX_VALUE, maxHeight) }
+            .build()
+        _state.value = _state.value.copy(qualityCap = maxHeight)
+    }
+
+    /** User pick from the Quality menu; remembered per channel. null = Auto. */
+    fun selectQuality(maxHeight: Int?) {
+        val id = _state.value.channel?.id ?: return
+        stallTimes.clear()
+        applyQualityCap(maxHeight)
+        g.settings.update { s -> s.copy(qualityCaps = if (maxHeight == null) s.qualityCaps - id else s.qualityCaps + (id to maxHeight)) }
+    }
+
+    fun clearNotice() { _state.value = _state.value.copy(notice = null) }
+
+    /**
+     * Mid-playback stall. Three within two minutes means the link can't keep up: step down one
+     * quality level for this session, or, on a single-quality stream, suggest another source.
+     */
+    private fun onStall() {
+        val now = System.currentTimeMillis()
+        stallTimes.addLast(now)
+        while (stallTimes.isNotEmpty() && now - stallTimes.first() > STALL_WINDOW_MS) stallTimes.removeFirst()
+        if (stallTimes.size < STALLS_TO_ACT) return
+        stallTimes.clear()
+        val s = _state.value
+        val current = playingHeight.takeIf { it > 0 } ?: s.qualityCap ?: return
+        val lower = s.qualityOptions.firstOrNull { it < current }
+        when {
+            lower != null -> {
+                applyQualityCap(lower)
+                _state.value = _state.value.copy(notice = "Buffering a lot: lowered quality to ${lower}p (OK › Quality to change)")
+            }
+            !hintedSource && (s.channel?.streams?.size ?: 0) > 1 -> {
+                hintedSource = true
+                _state.value = _state.value.copy(notice = "Buffering a lot: try another source (OK › Sources)")
+            }
+        }
     }
 
     fun selectAudio(o: TrackOption) {
@@ -232,7 +316,11 @@ class PlayerController(context: Context, private val g: AppGraph) {
         // Overrides point at the previous stream's track groups; preferences (language, on/off) stay.
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_AUDIO).clearOverridesOfType(C.TRACK_TYPE_TEXT).build()
-        _state.value = _state.value.copy(streamIndex = index, status = PlayStatus.LOADING, message = null, resolution = null, audioTracks = emptyList(), textTracks = emptyList())
+        _state.value = _state.value.copy(streamIndex = index, status = PlayStatus.LOADING, message = null, resolution = null, audioTracks = emptyList(), textTracks = emptyList(), qualityOptions = emptyList(), notice = null)
+        playingHeight = 0
+        stallTimes.clear()
+        hintedSource = false
+        applyQualityCap(g.settings.value.qualityCaps[ch.id])
 
         val e = stream.entity
         val ds = OkHttpDataSource.Factory(g.http)
@@ -244,11 +332,18 @@ class PlayerController(context: Context, private val g: AppGraph) {
                 forceHls || lower.contains(".m3u8") -> setMimeType(MimeTypes.APPLICATION_M3U8)
                 lower.contains(".mpd") -> setMimeType(MimeTypes.APPLICATION_MPD)
             }
-            setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(8_000).build())
+            setLiveConfiguration(
+                MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(LIVE_TARGET_OFFSET_MS).setMaxOffsetMs(LIVE_MAX_OFFSET_MS).build()
+            )
         }.build()
 
         loadStartedAt = System.currentTimeMillis()
-        player.setMediaSource(DefaultMediaSourceFactory(ds).createMediaSource(item))
+        player.setMediaSource(
+            DefaultMediaSourceFactory(ds)
+                // Retry a missing/slow segment more times before giving up on the source.
+                .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(LOAD_RETRIES))
+                .createMediaSource(item)
+        )
         player.prepare()
         player.play()
 
@@ -317,5 +412,11 @@ class PlayerController(context: Context, private val g: AppGraph) {
     companion object {
         private const val TAG = "Player"
         const val START_TIMEOUT_MS = 15_000L
+        /** Start ~15s behind live: room for a few segments of buffer on shaky links. */
+        private const val LIVE_TARGET_OFFSET_MS = 15_000L
+        private const val LIVE_MAX_OFFSET_MS = 45_000L
+        private const val LOAD_RETRIES = 6
+        private const val STALL_WINDOW_MS = 120_000L
+        private const val STALLS_TO_ACT = 3
     }
 }

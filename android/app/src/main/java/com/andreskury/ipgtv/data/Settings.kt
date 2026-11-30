@@ -43,6 +43,8 @@ data class AppSettings(
     val reminders: List<Reminder> = emptyList(),
     /** Guide: hide channels that have no programme data. */
     val guideHideEmpty: Boolean = false,
+    /** Per-channel max video height picked in the player's Quality menu (channel id -> height). */
+    val qualityCaps: Map<String, Int> = emptyMap(),
     /** Bumped when defaults change in a way existing installs should pick up. */
     val version: Int = 1,
 ) {

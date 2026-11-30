@@ -83,7 +83,7 @@ import com.andreskury.ipgtv.ui.theme.color
 import com.andreskury.ipgtv.ui.theme.label
 import kotlinx.coroutines.delay
 
-private enum class Overlay { NONE, INFO, ACTIONS, LIST, SOURCES, AUDIO, SUBS, GUIDE }
+private enum class Overlay { NONE, INFO, ACTIONS, LIST, SOURCES, AUDIO, SUBS, QUALITY, GUIDE }
 
 private data class PickOption(val label: String, val detail: String?, val selected: Boolean, val onClick: () -> Unit)
 
@@ -212,6 +212,15 @@ fun PlayerScreen(vm: MainViewModel) {
             }
         }
 
+        st.notice?.let { notice ->
+            LaunchedEffect(notice) { kotlinx.coroutines.delay(7_000); vm.player.clearNotice() }
+            Text(
+                notice, fontSize = 15.sp, color = Palette.text,
+                modifier = Modifier.align(Alignment.TopStart).padding(40.dp)
+                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        }
+
         if (digits.isNotEmpty()) {
             Text(
                 digits, fontSize = 64.sp, fontWeight = FontWeight.Bold, color = Palette.text,
@@ -258,6 +267,10 @@ fun PlayerScreen(vm: MainViewModel) {
             Overlay.SUBS -> "Subtitles" to (
                 listOf(PickOption("Off", null, !st.subtitlesOn) { vm.player.selectSubtitles(null); overlay = Overlay.NONE }) +
                     st.textTracks.map { t -> PickOption(t.label, null, st.subtitlesOn && t.selected) { vm.player.selectSubtitles(t); overlay = Overlay.NONE } }
+                )
+            Overlay.QUALITY -> "Quality" to (
+                listOf(PickOption("Auto", "Adapts to your connection", st.qualityCap == null) { vm.player.selectQuality(null); overlay = Overlay.NONE }) +
+                    st.qualityOptions.map { h -> PickOption("Up to ${h}p", null, st.qualityCap == h) { vm.player.selectQuality(h); overlay = Overlay.NONE } }
                 )
             else -> null
         }
@@ -416,6 +429,7 @@ private fun InfoBar(
                 add("Channel list" to { open(Overlay.LIST) })
                 add("Guide" to { open(Overlay.GUIDE) })
                 if (ch.streams.size > 1) add("Sources (${ch.streams.size})" to { open(Overlay.SOURCES) })
+                if (st.qualityOptions.size > 1) add("Quality: ${st.qualityCap?.let { "${it}p" } ?: "Auto"}" to { open(Overlay.QUALITY) })
                 if (st.audioTracks.size > 1) add("Audio (${st.audioTracks.size})" to { open(Overlay.AUDIO) })
                 if (st.textTracks.isNotEmpty()) add((if (st.subtitlesOn) "Subtitles: on" else "Subtitles: off") to { open(Overlay.SUBS) })
                 add("Retry" to { vm.player.retry() })
