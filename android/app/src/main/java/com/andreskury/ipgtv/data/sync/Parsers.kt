@@ -93,7 +93,7 @@ object M3uParser {
                 line.startsWith("#EXTINF", ignoreCase = true) -> {
                     val comma = findTitleComma(line)
                     info = attr.findAll(line.substring(0, comma)).associate { it.groupValues[1].lowercase() to it.groupValues[2] }
-                    title = line.substring(comma + 1).trim()
+                    title = if (comma < line.length) line.substring(comma + 1).trim() else ""
                     ua = info["http-user-agent"] ?: info["user-agent"]
                     ref = info["http-referrer"] ?: info["referrer"]
                 }
@@ -125,7 +125,7 @@ object M3uParser {
         return out
     }
 
-    /** The title starts after the first comma that is outside quotes. */
+    /** The title starts after the first comma that is outside quotes; [line].length when there is none. */
     private fun findTitleComma(line: String): Int {
         var inQuotes = false
         for (i in line.indices) {
@@ -133,7 +133,7 @@ object M3uParser {
             if (c == '"') inQuotes = !inQuotes
             if (c == ',' && !inQuotes) return i
         }
-        return line.length - 1
+        return line.length
     }
 
     private val quality = Regex("""\((\d{3,4}p)\)""")
@@ -150,6 +150,8 @@ class XmltvParser(
     private val byName: Map<String, String>,
     private val from: Long,
     private val to: Long,
+    /** Pull parser source; swappable so JVM unit tests can use kxml2 instead of the Android stub. */
+    private val newParser: () -> XmlPullParser = { Xml.newPullParser() },
 ) {
     private val known = knownIds
     private val knownLower = knownIds.associateBy { it.lowercase() }
@@ -157,7 +159,7 @@ class XmltvParser(
 
     fun parse(input: InputStream, sink: (ProgramEntity) -> Unit) {
         val stream = maybeGunzip(input)
-        val p = Xml.newPullParser()
+        val p = newParser()
         p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
         p.setInput(stream, null)
         val idMap = HashMap<String, String?>()
@@ -232,7 +234,7 @@ class XmltvParser(
     }
 
     /** XMLTV: "20261130120000 +0000" (offset optional). */
-    private fun parseTime(s: String?): Long? {
+    internal fun parseTime(s: String?): Long? {
         if (s == null || s.length < 14) return null
         return runCatching {
             val dt = LocalDateTime.parse(s.substring(0, 14), fmt)

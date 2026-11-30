@@ -94,15 +94,7 @@ class Repository(
         val favorites = favs.mapNotNull { all[it.channelId] }.filter { !it.hidden }
         val favIds = favorites.mapTo(HashSet()) { it.id }
 
-        val rest = all.values.asSequence()
-            .filter { it.id !in favIds && visible(it, s) }
-            .sortedWith(
-                compareBy<Channel> { if (it.country == s.homeCountry) 0 else 1 }
-                    .thenBy { it.health.ordinal }
-                    .thenBy { it.name.lowercase() }
-            ).toList()
-
-        val lineup = (favorites + rest).mapIndexed { i, c -> c.copy(number = i + 1) }
+        val lineup = buildLineup(all, favorites, s)
         val numbered = lineup.associateBy { it.id }
         val pick = { id: String -> numbered[id] ?: all[id] }
 
@@ -133,18 +125,6 @@ class Repository(
             .take(15)
 
         return Catalog(all = all.mapValues { numbered[it.key] ?: it.value }, lineup = lineup, favorites = lineup.take(favorites.size), autoFavorites = auto, recent = recent)
-    }
-
-    private fun visible(c: Channel, s: AppSettings): Boolean {
-        if (c.hidden) return false
-        if (c.nsfw && !s.showNsfw) return false
-        if (s.countries.isNotEmpty() && c.country !in s.countries) return false
-        if (s.languages.isNotEmpty() && c.languages.isNotEmpty() && c.languages.none { it in s.languages }) return false
-        return when (s.filterMode) {
-            FilterMode.WORKING_ONLY -> c.health.ordinal <= Health.LIKELY.ordinal
-            FilterMode.HIDE_DEAD -> c.health != Health.DEAD
-            FilterMode.ALL -> true
-        }
     }
 
     // ------------------------------------------------------------------ user actions

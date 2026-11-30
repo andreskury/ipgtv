@@ -33,6 +33,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Unit tests
+        run: python3 -m unittest discover pipeline -v
+
       - name: Resolve Pages URL
         id: pages
         uses: actions/configure-pages@v5

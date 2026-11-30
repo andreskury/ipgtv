@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ["android/**", ".github/workflows/android.yml"]
   pull_request:
-    paths: ["android/**"]
+    paths: ["android/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 jobs:
@@ -21,8 +21,20 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --no-configuration-cache
+      - name: Lint
+        # New issues fail the build; pre-existing ones live in app/lint-baseline.xml.
+        run: ./gradlew lintDebug --no-configuration-cache
       - name: Build
         run: ./gradlew assembleDebug --no-configuration-cache
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-and-lint-reports
+          path: |
+            android/app/build/reports/tests/
+            android/app/build/reports/lint-results-debug.html
       - uses: actions/upload-artifact@v4
         with:
           name: ipgtv-debug-apk
