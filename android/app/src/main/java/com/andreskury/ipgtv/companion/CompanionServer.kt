@@ -1,6 +1,7 @@
 package com.andreskury.ipgtv.companion
 
 import android.content.Context
+import android.media.AudioManager
 import android.util.Log
 import com.andreskury.ipgtv.AppGraph
 import com.andreskury.ipgtv.IpgtvApp
@@ -33,7 +34,9 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.net.Inet4Address
@@ -80,7 +83,11 @@ data class StateDto(
 )
 @Serializable data class GuideRowDto(val channel: ChannelDto, val programs: List<ProgramDto>)
 @Serializable data class GuideDto(val from: Long, val to: Long, val total: Int, val filters: List<List<String>>, val rows: List<GuideRowDto>)
-@Serializable data class PlayerBody(val action: String, val index: Int? = null, val channelId: String? = null)
+@Serializable data class PlayerBody(val action: String, val index: Int? = null, val channelId: String? = null, val number: Int? = null)
+@Serializable data class VolumeBody(val action: String)
+@Serializable data class VolumeDto(val level: Int, val max: Int, val muted: Boolean, val fixed: Boolean)
+/** Small status for the phone remote tab: polled often, so no related channels or tracks. */
+@Serializable data class RemoteDto(val channel: ChannelDto?, val status: String, val program: ProgramDto?, val next: ProgramDto?, val volume: VolumeDto?)
 @Serializable data class SourceEntityDto(val id: Long, val type: String, val name: String, val url: String, val enabled: Boolean)
 @Serializable data class SyncDto(val running: Boolean, val message: String, val error: String?)
 @Serializable data class IdBody(val channelId: String, val on: Boolean = true)
@@ -135,14 +142,42 @@ class CompanionServer(private val context: Context, private val g: AppGraph) {
                         val q = call.request.queryParameters
                         call.respond(guide(q["filter"] ?: "fav", q["offset"]?.toIntOrNull() ?: 0, q["limit"]?.toIntOrNull()?.coerceIn(1, 100) ?: 40, q["hours"]?.toIntOrNull()?.coerceIn(1, 12) ?: 4))
                     }
+                    get("/api/remote") { call.respond(remoteStatus()) }
+                    post("/api/volume") {
+                        val dir = when (call.receive<VolumeBody>().action) {
+                            "up" -> AudioManager.ADJUST_RAISE
+                            "down" -> AudioManager.ADJUST_LOWER
+                            "mute" -> AudioManager.ADJUST_TOGGLE_MUTE
+                            else -> null
+                        }
+                        if (dir == null) return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "bad action"))
+                        val v = withContext(Dispatchers.Main) {
+                            runCatching { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, AudioManager.FLAG_SHOW_UI) }
+                            volume()
+                        }
+                        if (v == null) call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "volume unavailable")) else call.respond(v)
+                    }
                     post("/api/player") {
                         val b = call.receive<PlayerBody>()
+                        // The player lives in the activity; without it commands would be dropped silently.
+                        if (g.remote.subscriptionCount.value == 0) {
+                            return@post call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "TV app is not open"))
+                        }
+                        if (b.action == "number") {
+                            val n = b.number ?: return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "missing number"))
+                            val ch = g.repo.catalog.value.lineup.getOrNull(n - 1)
+                                ?: return@post call.respond(HttpStatusCode.NotFound, mapOf("error" to "no channel $n"))
+                            g.remote.tryEmit(RemoteCommand.Number(n))
+                            return@post call.respond(ch.dto())
+                        }
                         val cmd = when (b.action) {
                             "play" -> b.channelId?.let { RemoteCommand.Play(it) }
                             "up" -> RemoteCommand.Step(1)
                             "down" -> RemoteCommand.Step(-1)
                             "previous" -> RemoteCommand.Previous
                             "stop" -> RemoteCommand.Stop
+                            "next-source" -> RemoteCommand.NextSource
+                            "guide" -> RemoteCommand.Guide
                             "source" -> b.index?.let { RemoteCommand.Source(it) }
                             "subtitles" -> RemoteCommand.Subtitles(b.index)
                             "audio" -> b.index?.let { RemoteCommand.Audio(it) }
@@ -197,6 +232,24 @@ class CompanionServer(private val context: Context, private val g: AppGraph) {
     }
 
     private fun ok() = mapOf("ok" to true)
+
+    private val audio by lazy { context.getSystemService(AudioManager::class.java) }
+
+    private fun volume(): VolumeDto? = runCatching {
+        val s = AudioManager.STREAM_MUSIC
+        VolumeDto(audio.getStreamVolume(s), audio.getStreamMaxVolume(s), audio.isStreamMute(s), audio.isVolumeFixed)
+    }.getOrNull()
+
+    private suspend fun remoteStatus(): RemoteDto {
+        val c = g.repo.catalog.value
+        val st = g.player?.state?.value
+        val ch = g.nowPlaying.value?.let { c.all[it] } ?: st?.channel
+        val nowMs = System.currentTimeMillis()
+        val progs = ch?.let { g.db.programs().upcoming(it.id, nowMs, 2) }.orEmpty()
+        val cur = progs.firstOrNull { it.start <= nowMs && it.stop > nowMs }
+        val next = progs.firstOrNull { it.start > nowMs }
+        return RemoteDto(ch?.dto(), if (ch == null) "IDLE" else st?.status?.name ?: "IDLE", cur?.dto(), next?.dto(), volume())
+    }
 
     private suspend fun state(): StateDto {
         val c = g.repo.catalog.value

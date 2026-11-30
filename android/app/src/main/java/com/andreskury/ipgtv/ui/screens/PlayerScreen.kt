@@ -117,6 +117,11 @@ fun PlayerScreen(vm: MainViewModel) {
         catalog.lineup.getOrNull((n ?: 0) - 1)?.let { vm.play(it, catalog.lineup) }
     }
 
+    // Guide asked for from the phone remote.
+    val guideRequest = vm.guideRequest
+    val guideRequestAtOpen = remember { guideRequest }
+    LaunchedEffect(guideRequest) { if (guideRequest != guideRequestAtOpen) overlay = Overlay.GUIDE }
+
     // Back goes through the system back dispatcher (predictive back), not key events.
     BackHandler { if (overlay != Overlay.NONE) overlay = Overlay.NONE else vm.closePlayer() }
 

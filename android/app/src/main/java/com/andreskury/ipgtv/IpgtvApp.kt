@@ -41,6 +41,10 @@ sealed interface RemoteCommand {
     data class Step(val delta: Int) : RemoteCommand
     data object Previous : RemoteCommand
     data object Stop : RemoteCommand
+    /** Same as typing [number] on the TV remote: jump to that channel number in the lineup. */
+    data class Number(val number: Int) : RemoteCommand
+    data object NextSource : RemoteCommand
+    data object Guide : RemoteCommand
     data class Source(val index: Int) : RemoteCommand
     /** index into the current text tracks; null = subtitles off. */
     data class Subtitles(val index: Int?) : RemoteCommand
