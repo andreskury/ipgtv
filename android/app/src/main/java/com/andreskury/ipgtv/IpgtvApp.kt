@@ -25,6 +25,8 @@ import com.andreskury.ipgtv.data.Repository
 import com.andreskury.ipgtv.data.SettingsStore
 import com.andreskury.ipgtv.data.db.AppDatabase
 import com.andreskury.ipgtv.data.sync.SyncManager
+import com.andreskury.ipgtv.home.HomeWorker
+import com.andreskury.ipgtv.home.TvHome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -62,6 +64,7 @@ class AppGraph(context: Context) {
     /** Set by the UI while it exists, so the companion can read playback details. */
     @Volatile var player: com.andreskury.ipgtv.player.PlayerController? = null
     val companion = CompanionServer(context, this)
+    val home = TvHome(context, this)
 }
 
 class IpgtvApp : Application(), SingletonImageLoader.Factory {
@@ -74,6 +77,7 @@ class IpgtvApp : Application(), SingletonImageLoader.Factory {
         graph = AppGraph(this)
         graph.companion.start()
         schedule(this)
+        graph.home.observe()
         graph.scope.launch {
             val s = graph.settings.value
             val stale = System.currentTimeMillis() - s.lastChannelSync > 12 * 3_600_000L
@@ -103,6 +107,11 @@ class IpgtvApp : Application(), SingletonImageLoader.Factory {
                 "probe", ExistingPeriodicWorkPolicy.KEEP,
                 PeriodicWorkRequestBuilder<ProbeWorker>(6, TimeUnit.HOURS).setConstraints(net)
                     .setInitialDelay(20, TimeUnit.MINUTES).build(),
+            )
+            // Home screen rows show "what's on now", which goes stale even when nothing else changes.
+            wm.enqueueUniquePeriodicWork(
+                "home", ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<HomeWorker>(1, TimeUnit.HOURS).build(),
             )
         }
 

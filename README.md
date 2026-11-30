@@ -94,6 +94,10 @@ above the grid describes the highlighted programme. Only channels with guide dat
 played, else the resolution the stream advertises (read by the daily check), else the
 playlist label. The Home banner also lists the audio languages available across sources.
 
+**TV home screen**: an "ipgtv Favorites" row with what's on now, and recently watched channels
+in Continue watching. Selecting one opens the player on it (`ipgtv://channel/<id>`).
+Google TV may only show the row under the Apps tab, or ask you to add it via "Customize channels".
+
 **Search**: on-screen keyboard. Toggle searching all channels or only your filtered lineup.
 
 **Settings**: companion QR code and PIN, refresh, "check every stream from this TV",
