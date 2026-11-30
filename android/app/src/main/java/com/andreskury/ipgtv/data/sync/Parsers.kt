@@ -157,6 +157,8 @@ class XmltvParser(
     private val knownLower = knownIds.associateBy { it.lowercase() }
     private val fmt = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
 
+    private fun clean(text: String?): String? = text?.let { decodeEntities(it).trim() }
+
     fun parse(input: InputStream, sink: (ProgramEntity) -> Unit) {
         val stream = maybeGunzip(input)
         val p = newParser()
@@ -194,7 +196,7 @@ class XmltvParser(
                                     else -> skip(p)
                                 }
                             }
-                            if (title.isNotBlank()) sink(ProgramEntity(0, ch, start, stop, title.trim(), sub?.trim(), desc?.trim(), cat?.trim(), icon))
+                            if (title.isNotBlank()) sink(ProgramEntity(0, ch, start, stop, clean(title)!!, clean(sub), clean(desc), clean(cat), icon))
                         }
                     }
                 }
@@ -253,4 +255,30 @@ class XmltvParser(
             return if (m1 == 0x1f && m2 == 0x8b) GZIPInputStream(b, 65536) else b
         }
     }
+}
+
+private val entity = Regex("&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos|nbsp);")
+
+/**
+ * Decodes HTML entities left in text. Some guide sources escape twice (`&amp;amp;`), so after
+ * the XML parser's own decoding the text still reads `&amp;`. Repeats until nothing changes,
+ * a few times at most, for sources that escape more than twice.
+ */
+internal fun decodeEntities(text: String): String {
+    var s = text
+    repeat(3) {
+        if ('&' !in s) return s
+        val next = entity.replace(s) { m ->
+            when (val e = m.groupValues[1]) {
+                "amp" -> "&"; "lt" -> "<"; "gt" -> ">"; "quot" -> "\""; "apos" -> "'"; "nbsp" -> "\u00A0"
+                else -> {
+                    val code = if (e.startsWith("#x")) e.drop(2).toIntOrNull(16) else e.drop(1).toIntOrNull()
+                    if (code != null && Character.isValidCodePoint(code)) String(Character.toChars(code)) else m.value
+                }
+            }
+        }
+        if (next == s) return s
+        s = next
+    }
+    return s
 }

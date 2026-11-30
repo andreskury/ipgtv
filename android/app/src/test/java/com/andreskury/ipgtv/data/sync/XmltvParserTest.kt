@@ -92,6 +92,29 @@ class XmltvParserTest {
     }
 
     @Test
+    fun decodesDoubleEscapedEntities() {
+        val p = run(
+            """
+            <tv>
+              <programme start="20261130120000 +0000" stop="20261130130000 +0000" channel="TN.ar">
+                <title>Rock &amp;amp; Roll</title>
+                <desc>Blues &amp;amp; Grunge &amp;#39;90s &amp;lt;live&amp;gt;</desc>
+              </programme>
+            </tv>
+            """,
+        ).single()
+        assertEquals("Rock & Roll", p.title)
+        assertEquals("Blues & Grunge '90s <live>", p.description)
+    }
+
+    @Test
+    fun decodeEntitiesLeavesPlainTextAlone() {
+        assertEquals("AT&T 5 & 6", decodeEntities("AT&T 5 & 6"))
+        assertEquals("&unknown;", decodeEntities("&unknown;"))
+        assertEquals("é – ok", decodeEntities("&#233; &#x2013; ok"))
+    }
+
+    @Test
     fun missingOptionalFieldsAreNull() {
         val p = run(
             """
