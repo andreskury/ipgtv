@@ -1,0 +1,135 @@
+- generic [ref=e1]:
+  - generic [ref=e2]:
+    - banner [ref=e3]:
+      - generic [ref=e4]:
+        - generic [ref=e5]: ipgtv
+        - generic [ref=e17]: ▶ ABC
+      - navigation [ref=e6]:
+        - button "Now" [ref=e7]
+        - button "Guide" [ref=e8]
+        - button "Channels" [ref=e9]
+        - button "Favorites" [ref=e10]
+        - button "Settings" [ref=e11]
+    - main [ref=e12]:
+      - generic [ref=e580]:
+        - textbox "Search channels (name or id, e.g. cnn, espn, .us)" [ref=e581]: espn
+        - generic [ref=e582]:
+          - checkbox "Include channels hidden by filters" [ref=e583]
+          - text: Include channels hidden by filters
+        - generic [ref=e584]: 16 results · 14 ms
+        - generic [ref=e585]:
+          - generic [ref=e589]:
+            - generic [ref=e590]:
+              - generic [ref=e591]: 445 ESPN
+              - generic [ref=e592]: Likely working · US · 1080p · 3 src · guide
+            - button "♥" [active] [ref=e717] [cursor=pointer]
+            - button "⊘" [ref=e595] [cursor=pointer]
+            - button "▶" [ref=e596] [cursor=pointer]
+          - generic [ref=e597]:
+            - generic [ref=e598]:
+              - generic [ref=e599]: 3697 ESPN
+              - generic [ref=e600]: Likely working · BR · 1080p · 2 src · guide
+            - button "♡" [ref=e602] [cursor=pointer]
+            - button "⊘" [ref=e603] [cursor=pointer]
+            - button "▶" [ref=e604] [cursor=pointer]
+          - generic [ref=e605]:
+            - generic [ref=e606]:
+              - generic [ref=e607]: 446 ESPN 2
+              - generic [ref=e608]: Likely working · US · 720p · 1 src · guide
+            - button "♡" [ref=e610] [cursor=pointer]
+            - button "⊘" [ref=e611] [cursor=pointer]
+            - button "▶" [ref=e612] [cursor=pointer]
+          - generic [ref=e613]:
+            - generic [ref=e614]:
+              - generic [ref=e615]: 447 ESPN 2 Latin America
+              - generic [ref=e616]: Likely working · US · 1080p · 3 src · guide
+            - button "♡" [ref=e618] [cursor=pointer]
+            - button "⊘" [ref=e619] [cursor=pointer]
+            - button "▶" [ref=e620] [cursor=pointer]
+          - generic [ref=e621]:
+            - generic [ref=e622]:
+              - generic [ref=e623]: 448 ESPN 3 Latin America
+              - generic [ref=e624]: Likely working · US · 1080p · 2 src · guide
+            - button "♡" [ref=e626] [cursor=pointer]
+            - button "⊘" [ref=e627] [cursor=pointer]
+            - button "▶" [ref=e628] [cursor=pointer]
+          - generic [ref=e629]:
+            - generic [ref=e630]:
+              - generic [ref=e631]: 449 ESPN 4 Latin America
+              - generic [ref=e632]: Likely working · US · 1080p · 1 src · guide
+            - button "♡" [ref=e634] [cursor=pointer]
+            - button "⊘" [ref=e635] [cursor=pointer]
+            - button "▶" [ref=e636] [cursor=pointer]
+          - generic [ref=e637]:
+            - generic [ref=e638]:
+              - generic [ref=e639]: 450 ESPN 5 Latin America
+              - generic [ref=e640]: Likely working · US · 1080p · 3 src
+            - button "♡" [ref=e642] [cursor=pointer]
+            - button "⊘" [ref=e643] [cursor=pointer]
+            - button "▶" [ref=e644] [cursor=pointer]
+          - generic [ref=e645]:
+            - generic [ref=e646]:
+              - generic [ref=e647]: 451 ESPN 6 Latin America
+              - generic [ref=e648]: Likely working · US · 1080p · 1 src
+            - button "♡" [ref=e650] [cursor=pointer]
+            - button "⊘" [ref=e651] [cursor=pointer]
+            - button "▶" [ref=e652] [cursor=pointer]
+          - generic [ref=e653]:
+            - generic [ref=e654]:
+              - generic [ref=e655]: 452 ESPN 7 Latin America
+              - generic [ref=e656]: Likely working · US · 1080p · 2 src
+            - button "♡" [ref=e658] [cursor=pointer]
+            - button "⊘" [ref=e659] [cursor=pointer]
+            - button "▶" [ref=e660] [cursor=pointer]
+          - generic [ref=e661]:
+            - generic [ref=e662]:
+              - generic [ref=e663]: 453 ESPN Latin America
+              - generic [ref=e664]: Likely working · US · 1080p · 5 src · guide
+            - button "♡" [ref=e666] [cursor=pointer]
+            - button "⊘" [ref=e667] [cursor=pointer]
+            - button "▶" [ref=e668] [cursor=pointer]
+          - generic [ref=e669]:
+            - generic [ref=e670]:
+              - generic [ref=e671]: "454 ESPN8: The Ocho"
+              - generic [ref=e672]: Likely working · US · 1080p · 1 src · guide
+            - button "♡" [ref=e674] [cursor=pointer]
+            - button "⊘" [ref=e675] [cursor=pointer]
+            - button "▶" [ref=e676] [cursor=pointer]
+          - generic [ref=e677]:
+            - generic [ref=e678]:
+              - generic [ref=e679]: 455 ESPNU
+              - generic [ref=e680]: Likely working · US · 720p · 1 src · guide
+            - button "♡" [ref=e682] [cursor=pointer]
+            - button "⊘" [ref=e683] [cursor=pointer]
+            - button "▶" [ref=e684] [cursor=pointer]
+          - generic [ref=e685]:
+            - generic [ref=e686]:
+              - generic [ref=e687]: 3698 ESPN 3
+              - generic [ref=e688]: Likely working · BR · 1080p · 2 src
+            - button "♡" [ref=e690] [cursor=pointer]
+            - button "⊘" [ref=e691] [cursor=pointer]
+            - button "▶" [ref=e692] [cursor=pointer]
+          - generic [ref=e693]:
+            - generic [ref=e694]:
+              - generic [ref=e695]: 3699 ESPN 4
+              - generic [ref=e696]: Likely working · BR · 1080p · 1 src
+            - button "♡" [ref=e698] [cursor=pointer]
+            - button "⊘" [ref=e699] [cursor=pointer]
+            - button "▶" [ref=e700] [cursor=pointer]
+          - generic [ref=e701]:
+            - generic [ref=e702]:
+              - generic [ref=e703]: 3700 ESPN Premium
+              - generic [ref=e704]: Likely working · AR · 1080p · 3 src · guide
+            - button "♡" [ref=e706] [cursor=pointer]
+            - button "⊘" [ref=e707] [cursor=pointer]
+            - button "▶" [ref=e708] [cursor=pointer]
+          - generic [ref=e709]:
+            - generic [ref=e710]:
+              - generic [ref=e711]: 1459 ESPN Deportes
+              - generic [ref=e712]: Unverified · US · 720p · 1 src · guide
+            - button "♡" [ref=e714] [cursor=pointer]
+            - button "⊘" [ref=e715] [cursor=pointer]
+            - button "▶" [ref=e716] [cursor=pointer]
+        - heading "Hidden channels" [level=2] [ref=e586]
+        - generic [ref=e587]: Nothing hidden
+  - generic: ♥ Added ESPN to favorites

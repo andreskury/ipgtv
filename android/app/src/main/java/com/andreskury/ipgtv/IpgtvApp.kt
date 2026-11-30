@@ -36,6 +36,14 @@ import java.util.concurrent.TimeUnit
 /** Remote commands coming from the phone companion. */
 sealed interface RemoteCommand {
     data class Play(val channelId: String) : RemoteCommand
+    data class Step(val delta: Int) : RemoteCommand
+    data object Previous : RemoteCommand
+    data object Stop : RemoteCommand
+    data class Source(val index: Int) : RemoteCommand
+    /** index into the current text tracks; null = subtitles off. */
+    data class Subtitles(val index: Int?) : RemoteCommand
+    data class Audio(val index: Int) : RemoteCommand
+    data object Refresh : RemoteCommand
 }
 
 class AppGraph(context: Context) {
@@ -51,6 +59,8 @@ class AppGraph(context: Context) {
     val sync = SyncManager(db, repo, settings, http)
     val remote = MutableSharedFlow<RemoteCommand>(extraBufferCapacity = 8)
     val nowPlaying = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    /** Set by the UI while it exists, so the companion can read playback details. */
+    @Volatile var player: com.andreskury.ipgtv.player.PlayerController? = null
     val companion = CompanionServer(context, this)
 }
 

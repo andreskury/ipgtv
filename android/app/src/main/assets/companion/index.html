@@ -8,44 +8,46 @@
 <style>
   :root {
     --bg: #f6f7fb; --surface: #ffffff; --surface2: #eef0f6; --text: #12141a; --muted: #5d6475;
-    --primary: #6d4dff; --secondary: #0891b2; --border: #e1e4ee;
+    --primary: #6d4dff; --secondary: #0891b2; --border: #e1e4ee; --live: rgba(109,77,255,.14);
     --ok: #059669; --likely: #65a30d; --unk: #d97706; --dead: #dc2626;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #0b0d12; --surface: #151923; --surface2: #1e2330; --text: #f1f3f9; --muted: #9aa3b5;
-      --primary: #8b70ff; --secondary: #22d3ee; --border: #262c3a;
+      --primary: #8b70ff; --secondary: #22d3ee; --border: #262c3a; --live: rgba(139,112,255,.22);
       --ok: #34d399; --likely: #a3e635; --unk: #fbbf24; --dead: #f87171;
     }
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
-  .bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; max-width: 760px; margin: 0 auto; }
+  header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px 8px; max-width: 760px; margin: 0 auto; }
   .logo { font-weight: 900; font-size: 20px; letter-spacing: -.5px; }
   .logo b { background: linear-gradient(90deg, var(--primary), var(--secondary)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .np { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
-  nav { display: flex; gap: 4px; padding: 0 12px 10px; max-width: 760px; margin: 0 auto; overflow-x: auto; }
-  nav button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 8px 12px; border-radius: 999px; font: inherit; font-weight: 600; white-space: nowrap; }
+  nav { display: flex; gap: 4px; padding: 0 12px 10px; max-width: 760px; margin: 0 auto; overflow-x: auto; scrollbar-width: none; }
+  nav button { flex: 1 0 auto; border: 0; background: transparent; color: var(--muted); padding: 8px 14px; border-radius: 999px; font: inherit; font-weight: 600; white-space: nowrap; }
   nav button.on { background: var(--primary); color: white; }
   main { max-width: 760px; margin: 0 auto; padding: 16px; padding-bottom: 80px; }
   section { display: none; } section.on { display: block; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 0 8px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 0 8px; font-weight: 700; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
   .row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border); min-height: 56px; }
   .row:first-child { border-top: 0; }
-  .row img, .row .mono { width: 52px; height: 32px; object-fit: contain; flex: none; border-radius: 6px; background: var(--surface2); }
-  .row .mono { display: grid; place-items: center; font-weight: 800; font-size: 12px; color: var(--muted); }
+  .logoimg, .mono { width: 52px; height: 32px; object-fit: contain; flex: none; border-radius: 6px; background: var(--surface2); }
+  .mono { display: grid; place-items: center; font-weight: 800; font-size: 12px; color: var(--muted); }
   .grow { flex: 1; min-width: 0; }
   .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
   .WORKING { background: var(--ok); } .LIKELY { background: var(--likely); } .UNKNOWN { background: var(--unk); } .DEAD { background: var(--dead); }
-  .btn { border: 1px solid var(--border); background: var(--surface2); color: var(--text); border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; flex: none; }
+  .btn { border: 1px solid var(--border); background: var(--surface2); color: var(--text); border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; flex: none; transition: transform .1s, background .15s; }
   .btn.icon { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; font-size: 17px; }
   .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
   .btn.fav { color: var(--primary); }
-  .btn:active { transform: scale(.96); }
+  .btn.fav.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn:active { transform: scale(.94); }
+  .btn:disabled { opacity: .4; }
   input, select { width: 100%; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; }
   input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
   .field { padding: 12px; border-top: 1px solid var(--border); }
@@ -58,11 +60,62 @@
   .stat b { display: block; font-size: 22px; }
   .stat span { font-size: 12px; color: var(--muted); }
   .empty { padding: 20px; text-align: center; color: var(--muted); }
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10; }
-  .toast.on { opacity: 1; }
+  .toast { position: fixed; left: 50%; top: 112px; transform: translate(-50%, -8px); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,.25); max-width: 90vw; text-align: center; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
   .pin { max-width: 360px; margin: 18vh auto 0; text-align: center; padding: 16px; }
   .pin input { text-align: center; font-size: 28px; letter-spacing: .3em; margin: 16px 0; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .status { font-size: 13px; color: var(--muted); padding: 2px 4px 10px; min-height: 22px; display: flex; align-items: center; gap: 8px; }
+  .spin { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+  .chip { flex: none; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; }
+  .chip.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface2); color: var(--muted); margin-right: 4px; }
+  .tag.hi { background: var(--live); color: var(--primary); }
+  .progress { height: 4px; border-radius: 2px; background: var(--surface2); overflow: hidden; margin: 8px 0; }
+  .progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--primary), var(--secondary)); }
+
+  /* Now watching */
+  .hero { padding: 16px; display: flex; gap: 14px; align-items: center; }
+  .hero .big { width: 96px; height: 60px; }
+  .hero h1 { margin: 0; font-size: 20px; line-height: 1.2; }
+  .remote { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
+  .remote .btn { padding: 12px 4px; font-size: 13px; }
+  .prog { padding: 14px 16px; border-top: 1px solid var(--border); }
+  .prog .t { font-weight: 700; font-size: 17px; }
+  .prog .d { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--border); cursor: pointer; }
+  .opt:first-child { border-top: 0; }
+  .opt .radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border); flex: none; }
+  .opt.sel .radio { border-color: var(--primary); background: radial-gradient(var(--primary) 45%, transparent 50%); }
+  .hscroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+  .tile { flex: none; width: 140px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; cursor: pointer; }
+  .tile .logoimg, .tile .mono { width: 100%; height: 56px; margin-bottom: 8px; }
+
+  /* Guide timeline */
+  .tl { position: relative; overflow: auto; max-height: calc(100vh - 220px); border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+  .tl-inner { position: relative; }
+  .tl-head { position: sticky; top: 0; z-index: 3; display: flex; height: 30px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .tl-corner { position: sticky; left: 0; z-index: 4; width: 96px; flex: none; background: var(--surface); }
+  .tl-times { position: relative; flex: none; }
+  .tl-times span { position: absolute; top: 6px; font-size: 12px; color: var(--muted); padding-left: 6px; border-left: 1px solid var(--border); height: 24px; }
+  .tl-row { display: flex; height: 58px; border-bottom: 1px solid var(--border); }
+  .tl-ch { position: sticky; left: 0; z-index: 2; width: 96px; flex: none; background: var(--surface); border-right: 1px solid var(--border); padding: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
+  .tl-ch .logoimg, .tl-ch .mono { width: 60px; height: 26px; }
+  .tl-ch .sub { max-width: 84px; font-size: 10px; }
+  .tl-progs { position: relative; flex: none; }
+  .tl-p { position: absolute; top: 4px; bottom: 4px; background: var(--surface2); border-radius: 8px; padding: 6px 8px; overflow: hidden; cursor: pointer; }
+  .tl-p.live { background: var(--live); }
+  .tl-p.past { opacity: .5; }
+  .tl-p b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-p small { font-size: 11px; color: var(--muted); }
+  .tl-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--secondary); z-index: 1; pointer-events: none; }
+
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 30; display: none; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--surface); border-radius: 18px 18px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); max-width: 760px; margin: 0 auto; transform: translateY(100%); transition: transform .2s; max-height: 80vh; overflow: auto; }
+  .sheet.on { transform: none; }
+  .sheet-bg.on { display: block; }
   @media (min-width: 560px) { .stats { grid-template-columns: repeat(4, 1fr); } }
 </style>
 </head>
@@ -81,51 +134,47 @@
       <div class="np" id="np"></div>
     </div>
     <nav id="tabs">
-      <button data-t="favs" class="on">Favorites</button>
+      <button data-t="now" class="on">Now</button>
+      <button data-t="guide">Guide</button>
       <button data-t="channels">Channels</button>
-      <button data-t="sources">Sources</button>
+      <button data-t="favs">Favorites</button>
       <button data-t="settings">Settings</button>
     </nav>
   </header>
   <main>
-    <section id="favs" class="on">
+    <!-- NOW WATCHING -->
+    <section id="now" class="on"><div id="nowBody"><div class="empty">Loading…</div></div></section>
+
+    <!-- GUIDE -->
+    <section id="guide">
+      <div class="chips" id="guideFilters"></div>
+      <div class="status" id="guideStatus"></div>
+      <div class="tl" id="tl"><div class="tl-inner" id="tlInner"></div></div>
+      <div style="text-align:center;margin-top:12px"><button class="btn" id="guideMore" hidden onclick="loadGuide(true)">Load more channels</button></div>
+    </section>
+
+    <!-- CHANNELS -->
+    <section id="channels">
+      <input id="q" placeholder="Search channels (name or id, e.g. cnn, espn, .us)" autocomplete="off" enterkeyhint="search">
+      <label class="sub" style="display:flex;gap:8px;align-items:center;margin:10px 0 4px">
+        <input type="checkbox" id="qAll" style="width:auto"> Include channels hidden by filters
+      </label>
+      <div class="status" id="qStatus">Type to search</div>
+      <div class="card" id="results"></div>
+      <h2>Hidden channels</h2>
+      <div class="card" id="hiddenList"></div>
+    </section>
+
+    <!-- FAVORITES -->
+    <section id="favs">
       <div class="stats" id="stats"></div>
-      <h2>Favorites <span style="text-transform:none;letter-spacing:0">· order = channel numbers</span></h2>
+      <h2>Favorites <span style="text-transform:none;letter-spacing:0;font-weight:500">· order = channel numbers</span></h2>
       <div class="card" id="favList"></div>
       <h2>Auto favorites (from what you watch)</h2>
       <div class="card" id="autoList"></div>
     </section>
 
-    <section id="channels">
-      <div class="inline" style="margin-bottom:10px">
-        <input id="q" placeholder="Search channels (name or id, e.g. telefe, cnn, .ar)" autocomplete="off">
-      </div>
-      <label class="sub" style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
-        <input type="checkbox" id="qAll" style="width:auto"> Include channels hidden by filters
-      </label>
-      <div class="card" id="results"><div class="empty">Type to search</div></div>
-      <h2>Hidden channels</h2>
-      <div class="card" id="hiddenList"></div>
-    </section>
-
-    <section id="sources">
-      <h2>Add a source</h2>
-      <div class="card">
-        <div class="field">
-          <label>Type</label>
-          <select id="srcType"><option value="M3U">M3U playlist (channels)</option><option value="XMLTV">XMLTV guide (.xml / .xml.gz)</option></select>
-        </div>
-        <div class="field"><label>Name</label><input id="srcName" placeholder="Optional"></div>
-        <div class="field"><label>URL</label><input id="srcUrl" placeholder="https://…" inputmode="url"></div>
-        <div class="field"><button class="btn primary" onclick="addSource()">Add source</button>
-          <div class="hint">Channels with a matching tvg-id merge into existing ones and add extra stream fallbacks.</div></div>
-      </div>
-      <h2>Your sources</h2>
-      <div class="card" id="srcList"></div>
-      <h2>Suggestions</h2>
-      <div class="card" id="suggest"></div>
-    </section>
-
+    <!-- SETTINGS (+ sources) -->
     <section id="settings">
       <h2>Lineup</h2>
       <div class="card">
@@ -137,16 +186,17 @@
             <option value="ALL">Show everything</option>
           </select>
         </div>
-        <div class="field"><label>Home country</label><input id="homeCountry" maxlength="2" placeholder="AR">
+        <div class="field"><label>Home country</label><input id="homeCountry" maxlength="2" placeholder="US">
           <div class="hint">Sorted first and checked from the TV every 6 hours.</div></div>
-        <div class="field"><label>Only these countries</label><input id="countries" placeholder="Empty = all, e.g. AR, UY, US, ES">
-          <div class="hint">ISO codes, comma separated. Favorites always stay.</div></div>
-        <div class="field"><label>Only these languages</label><input id="languages" placeholder="Empty = all, e.g. spa, eng">
+        <div class="field"><label>Only these countries</label><input id="countries" placeholder="Empty = all, e.g. US, UK, CA">
+          <div class="hint">ISO codes, comma separated (iptv-org uses UK for the United Kingdom).</div></div>
+        <div class="field"><label>Only these languages</label><input id="languages" placeholder="Empty = all, e.g. eng, spa">
           <div class="hint">ISO 639-3 codes.</div></div>
         <div class="field"><label>Auto favorites</label><input id="autoFavorites" type="number" min="0" max="40"></div>
         <div class="field"><label class="inline" style="justify-content:space-between">Show adult channels <input type="checkbox" id="showNsfw" style="width:auto"></label></div>
         <div class="field"><button class="btn primary" onclick="saveSettings()">Save</button></div>
       </div>
+
       <h2>Data</h2>
       <div class="card">
         <div class="field"><label>Pipeline URL</label><input id="pipelineUrl" inputmode="url">
@@ -160,9 +210,27 @@
         </div>
         <div class="hint" id="syncInfo"></div></div>
       </div>
+
+      <h2>Extra sources</h2>
+      <div class="card">
+        <div class="field">
+          <label>Type</label>
+          <select id="srcType"><option value="M3U">M3U playlist (channels)</option><option value="XMLTV">XMLTV guide (.xml / .xml.gz)</option></select>
+        </div>
+        <div class="field"><label>Name</label><input id="srcName" placeholder="Optional"></div>
+        <div class="field"><label>URL</label><input id="srcUrl" placeholder="https://…" inputmode="url"></div>
+        <div class="field"><button class="btn primary" onclick="addSource()">Add source</button>
+          <div class="hint">Channels with a matching tvg-id merge into existing ones and add extra stream fallbacks.</div></div>
+      </div>
+      <div class="card" id="srcList" style="margin-top:10px"></div>
+      <h2>Suggestions</h2>
+      <div class="card" id="suggest"></div>
     </section>
   </main>
 </div>
+
+<div class="sheet-bg" id="sheetBg" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -170,12 +238,14 @@ const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 let pin = params.get('pin') || safeGet('pin') || '';
 if (params.get('pin')) { safeSet('pin', pin); history.replaceState(null, '', location.pathname); }
-let state = null;
+let state = null, nowData = null, currentTab = 'now';
 
 function safeGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function safeSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1900); if (navigator.vibrate) navigator.vibrate(15); }
+const hhmm = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+const pct = p => Math.max(0, Math.min(100, (Date.now() - p.start) / (p.stop - p.start) * 100));
 
 async function api(path, opts = {}) {
   const r = await fetch('/api/' + path, { ...opts, headers: { 'Content-Type': 'application/json', 'X-Pin': pin, ...(opts.headers || {}) } });
@@ -184,45 +254,59 @@ async function api(path, opts = {}) {
   return r.json();
 }
 const post = (p, body, method = 'POST') => api(p, { method, body: JSON.stringify(body || {}) });
+async function safely(fn, errMsg = 'TV did not respond') { try { return await fn(); } catch (e) { if (e.name !== 'AbortError' && e.message !== 'pin') toast(errMsg); } }
 
 function showPin() { $('#app').hidden = true; $('#pinView').hidden = false; $('#pinInput').focus(); }
 function savePin() { pin = $('#pinInput').value.trim(); safeSet('pin', pin); boot(); }
 
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-  document.querySelectorAll('main section').forEach(s => s.classList.toggle('on', s.id === b.dataset.t));
-  safeSet('tab', b.dataset.t);
-});
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => openTab(b.dataset.t));
+function openTab(t) {
+  currentTab = t;
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('on', s.id === t));
+  safeSet('tab', t);
+  if (t === 'now') loadNow();
+  if (t === 'guide' && !guide.loaded) loadGuide();
+  if (t === 'channels') $('#q').focus({ preventScroll: true });
+}
 
-function logo(c) {
+function logo(c, cls = 'logoimg') {
   const mono = esc(c.name.split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase());
-  return c.logo ? `<img loading="lazy" src="${esc(c.logo)}" alt="" onerror="this.outerHTML='<div class=mono>${mono}</div>'">` : `<div class="mono">${mono}</div>`;
+  return c.logo ? `<img class="${cls}" loading="lazy" src="${esc(c.logo)}" alt="" onerror="this.outerHTML='<div class=mono>${mono}</div>'">` : `<div class="mono">${mono}</div>`;
 }
 const healthLabel = { WORKING: 'Working', LIKELY: 'Likely working', UNKNOWN: 'Unverified', DEAD: 'Not working' };
 
+// Channels known on the page, so favorite buttons can update instantly.
+const known = new Map();
+function remember(list) { list.forEach(c => known.set(c.id, c)); return list; }
+
+function favBtn(c) {
+  return `<button class="btn icon fav ${c.favorite ? 'on' : ''}" data-fav="${esc(c.id)}" title="Favorite" onclick="fav('${esc(c.id)}')">${c.favorite ? '♥' : '♡'}</button>`;
+}
 function channelRow(c, extra = '') {
   return `<div class="row">${logo(c)}
     <div class="grow"><div class="name">${c.number ? `<span style="color:var(--muted);font-weight:500">${c.number}</span> ` : ''}${esc(c.name)}</div>
-    <div class="sub"><span class="dot ${c.health}"></span>${healthLabel[c.health]} · ${esc(c.country || '—')} · ${c.streams} src${c.quality ? ' · ' + esc(c.quality) : ''}${c.hasEpg ? ' · guide' : ''}</div></div>
+    <div class="sub"><span class="dot ${c.health}"></span>${healthLabel[c.health]} · ${esc(c.country || '—')}${c.quality ? ' · ' + esc(c.quality) : ''} · ${c.streams} src${c.hasEpg ? ' · guide' : ''}</div></div>
     ${extra}
     <button class="btn icon" title="Play on TV" onclick="play('${esc(c.id)}')">▶</button></div>`;
 }
 
+// ------------------------------------------------------------------ state / favorites tab
 function render() {
   const s = state;
   $('#np').textContent = s.nowPlaying ? '▶ ' + s.nowPlaying.name : (s.sync.running ? s.sync.message : `${s.lineup} channels`);
   const h = s.health || {};
   $('#stats').innerHTML = [['WORKING', 'working'], ['LIKELY', 'likely'], ['UNKNOWN', 'unverified'], ['DEAD', 'broken']]
     .map(([k, l]) => `<div class="stat"><b><span class="dot ${k}"></span>${h[k] || 0}</b><span>${l}</span></div>`).join('');
+  remember(s.favorites); remember(s.autoFavorites); remember(s.hidden);
 
   $('#favList').innerHTML = s.favorites.length ? s.favorites.map((c, i) => channelRow(c,
     `<button class="btn icon" onclick="move(${i},-1)" ${i === 0 ? 'disabled' : ''}>↑</button>
      <button class="btn icon" onclick="move(${i},1)" ${i === s.favorites.length - 1 ? 'disabled' : ''}>↓</button>
-     <button class="btn icon fav" title="Remove" onclick="fav('${esc(c.id)}',false)">♥</button>`)).join('')
-    : '<div class="empty">No favorites yet. Long-press OK on the TV, or add from Channels.</div>';
+     ${favBtn(c)}`)).join('')
+    : '<div class="empty">No favorites yet. Tap ♡ on any channel here, or long-press OK on the TV.</div>';
 
-  $('#autoList').innerHTML = s.autoFavorites.length ? s.autoFavorites.map(c => channelRow(c,
-    `<button class="btn icon" title="Pin as favorite" onclick="fav('${esc(c.id)}',true)">♡</button>`)).join('')
+  $('#autoList').innerHTML = s.autoFavorites.length ? s.autoFavorites.map(c => channelRow(c, favBtn(c))).join('')
     : '<div class="empty">Watch some TV and these fill in by time of day.</div>';
 
   $('#hiddenList').innerHTML = s.hidden.length ? s.hidden.map(c => channelRow(c,
@@ -231,11 +315,12 @@ function render() {
   $('#srcList').innerHTML = s.sources.length ? s.sources.map(x => `<div class="row"><div class="grow">
       <div class="name">${esc(x.name)} <span class="sub">${x.type}</span></div><div class="sub">${esc(x.url)}</div></div>
       <button class="btn" onclick="delSource(${x.id})">Remove</button></div>`).join('')
-    : '<div class="empty">Only the pipeline is used. Add your own M3U or XMLTV above.</div>';
+    : '<div class="empty">Only the pipeline is used.</div>';
 
   const sugg = [
+    ['M3U', 'iptv-org · United States', 'https://iptv-org.github.io/iptv/countries/us.m3u'],
+    ['M3U', 'iptv-org · English language', 'https://iptv-org.github.io/iptv/languages/eng.m3u'],
     ['M3U', 'iptv-org · Argentina', 'https://iptv-org.github.io/iptv/countries/ar.m3u'],
-    ['M3U', 'iptv-org · Spanish language', 'https://iptv-org.github.io/iptv/languages/spa.m3u'],
   ];
   $('#suggest').innerHTML = sugg.map(([t, n, u]) => `<div class="row"><div class="grow"><div class="name">${esc(n)} <span class="sub">${t}</span></div>
       <div class="sub">${esc(u)}</div></div><button class="btn" onclick='addSource(${JSON.stringify({ type: t, name: n, url: u })})'>Add</button></div>`).join('');
@@ -254,53 +339,196 @@ function render() {
   const d = ms => ms ? new Date(ms).toLocaleString() : 'never';
   $('#syncInfo').textContent = `${s.sync.running ? s.sync.message + ' · ' : ''}Channels: ${d(st.lastChannelSync)} · Guide: ${d(st.lastGuideSync)} · Stream check: ${d(st.lastProbe)} · Source: ${st.catalogOrigin || '—'}${s.sync.error ? ' · Error: ' + s.sync.error : ''}`;
 }
-
 async function refresh() { try { state = await api('state'); render(); } catch (e) { if (e.message !== 'pin') console.warn(e); } }
 
-async function play(id) { await post('play', { channelId: id }); toast('Sent to TV'); setTimeout(refresh, 1500); }
-async function fav(id, on) { await post('favorites', { channelId: id, on }); toast(on ? 'Added to favorites' : 'Removed'); refresh(); search(); }
-async function hide(id, on) { await post('hidden', { channelId: id, on }); toast(on ? 'Hidden' : 'Visible again'); refresh(); search(); }
+// Update every favorite button for this channel right away, then confirm with the TV.
+function setFavUI(id, on) {
+  const c = known.get(id); if (c) c.favorite = on;
+  document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach(b => { b.classList.toggle('on', on); b.textContent = on ? '♥' : '♡'; });
+}
+async function fav(id, force) {
+  const c = known.get(id);
+  const on = force ?? !(c && c.favorite);
+  setFavUI(id, on);
+  toast(on ? `♥ Added ${c ? c.name : ''} to favorites` : `Removed ${c ? c.name : ''} from favorites`);
+  await safely(async () => { await post('favorites', { channelId: id, on }); setTimeout(refresh, 400); }, 'Could not update favorite');
+}
+async function play(id) { const c = known.get(id); toast(`▶ Playing ${c ? c.name : ''} on TV`); await safely(() => post('player', { action: 'play', channelId: id })); setTimeout(loadNow, 1500); }
+async function hide(id, on) { await safely(() => post('hidden', { channelId: id, on })); toast(on ? 'Hidden' : 'Visible again'); refresh(); search(); }
 async function move(i, d) {
   const ids = state.favorites.map(c => c.id);
   [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
-  await post('favorites/order', { ids }, 'PUT'); refresh();
+  await safely(() => post('favorites/order', { ids }, 'PUT')); refresh();
 }
 async function addSource(preset) {
   const body = preset || { type: $('#srcType').value, name: $('#srcName').value, url: $('#srcUrl').value };
   if (!/^https?:\/\//.test(body.url)) return toast('Enter a valid URL');
-  await post('sources', body); $('#srcUrl').value = ''; $('#srcName').value = '';
-  toast('Added · refresh to load it'); refresh();
+  await safely(() => post('sources', body)); $('#srcUrl').value = ''; $('#srcName').value = '';
+  toast('Added · Refresh all to load it'); refresh();
 }
-async function delSource(id) { await api('sources/' + id, { method: 'DELETE' }); refresh(); }
-async function act(path, msg) { await post(path); toast(msg); setTimeout(refresh, 1000); }
+async function delSource(id) { await safely(() => api('sources/' + id, { method: 'DELETE' })); refresh(); }
+async function act(path, msg) { await safely(() => post(path)); toast(msg); setTimeout(refresh, 1000); }
 async function saveSettings() {
   const list = v => v.split(',').map(x => x.trim()).filter(Boolean);
-  await post('settings', {
+  await safely(() => post('settings', {
     filterMode: $('#filterMode').value, homeCountry: $('#homeCountry').value, countries: list($('#countries').value),
     languages: list($('#languages').value), autoFavorites: +$('#autoFavorites').value || 0, showNsfw: $('#showNsfw').checked,
     pipelineUrl: $('#pipelineUrl').value, usePipelineGuide: $('#usePipelineGuide').checked,
-  });
+  }));
   toast('Saved'); refresh();
 }
 
-let qTimer;
+// ------------------------------------------------------------------ search
+let qTimer, qCtrl, qSeq = 0;
 async function search() {
   const q = $('#q').value.trim();
-  if (!q) { $('#results').innerHTML = '<div class="empty">Type to search</div>'; return; }
-  const list = await api('channels?q=' + encodeURIComponent(q) + ($('#qAll').checked ? '&all=1' : ''));
-  $('#results').innerHTML = list.length ? list.map(c => channelRow(c,
-    `<button class="btn icon fav" title="Favorite" onclick="fav('${esc(c.id)}',${!c.favorite})">${c.favorite ? '♥' : '♡'}</button>
-     <button class="btn icon" title="Hide" onclick="hide('${esc(c.id)}',true)">⊘</button>`)).join('') : '<div class="empty">No matches</div>';
+  if (qCtrl) qCtrl.abort();
+  if (!q) { $('#qStatus').textContent = 'Type to search'; $('#results').innerHTML = ''; return; }
+  const seq = ++qSeq;
+  qCtrl = new AbortController();
+  $('#qStatus').innerHTML = '<span class="spin"></span> Searching…';
+  const t0 = performance.now();
+  try {
+    const list = remember(await api('channels?q=' + encodeURIComponent(q) + ($('#qAll').checked ? '&all=1' : ''), { signal: qCtrl.signal }));
+    if (seq !== qSeq) return; // a newer search is running
+    $('#qStatus').textContent = list.length ? `${list.length}${list.length >= 80 ? '+' : ''} results · ${Math.round(performance.now() - t0)} ms` : `No matches for “${q}”`;
+    $('#results').innerHTML = list.map(c => channelRow(c, `${favBtn(c)}<button class="btn icon" title="Hide" onclick="hide('${esc(c.id)}',true)">⊘</button>`)).join('');
+  } catch (e) {
+    if (e.name !== 'AbortError' && seq === qSeq) $('#qStatus').textContent = 'Search failed. Is the TV app open?';
+  }
 }
-$('#q').oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(search, 250); };
+$('#q').oninput = () => { clearTimeout(qTimer); $('#qStatus').innerHTML = '<span class="spin"></span> Searching…'; qTimer = setTimeout(search, 180); };
 $('#qAll').onchange = search;
 
+// ------------------------------------------------------------------ now watching
+let nowTimer, showAllSources = false, lastNowId = null;
+async function loadNow() {
+  clearTimeout(nowTimer);
+  try { nowData = await api('now'); renderNow(); } catch (e) { if (e.message !== 'pin') $('#nowBody').innerHTML = '<div class="empty">Can’t reach the TV. Is the ipgtv app open?</div>'; }
+  if (currentTab === 'now' && !document.hidden) nowTimer = setTimeout(loadNow, 4000);
+}
+const statusLabel = { PLAYING: ['Playing', 'hi'], LOADING: ['Tuning…', ''], BUFFERING: ['Buffering…', ''], FAILED: ['Not working', ''], IDLE: ['Idle', ''] };
+function renderNow() {
+  const n = nowData;
+  if (!n.channel) {
+    const favs = state ? state.favorites.slice(0, 12) : [];
+    $('#nowBody').innerHTML = `<div class="card"><div class="empty">Nothing is playing on the TV.</div></div>
+      ${favs.length ? `<h2>Start a favorite</h2><div class="hscroll">${favs.map(tile).join('')}</div>` : ''}`;
+    return;
+  }
+  if (n.channel.id !== lastNowId) { lastNowId = n.channel.id; showAllSources = false; }
+  const c = known.get(n.channel.id) || n.channel; Object.assign(c, n.channel); known.set(c.id, c);
+  const [stText, stCls] = statusLabel[n.status] || [n.status, ''];
+  const cur = n.programs.find(p => p.start <= Date.now() && p.stop > Date.now());
+  const next = n.programs.filter(p => p !== cur).slice(0, 4);
+  const opts = (items, sel, onclick) => items.map(it => `<div class="opt ${sel(it) ? 'sel' : ''}" onclick="${onclick(it)}"><span class="radio"></span><div class="grow">${it.html}</div></div>`).join('');
+
+  $('#nowBody').innerHTML = `
+    <div class="card">
+      <div class="hero">${logo(c, 'logoimg big')}
+        <div class="grow">
+          <h1>${c.number ? `<span style="color:var(--secondary)">${c.number}</span> ` : ''}${esc(c.name)}</h1>
+          <div style="margin-top:6px"><span class="tag ${stCls}">${stText}</span>${n.resolution ? `<span class="tag">${esc(n.resolution)}</span>` : ''}${n.languages.length ? `<span class="tag">🔊 ${esc(n.languages.slice(0, 3).join(' / '))}</span>` : ''}${n.subtitlesOn ? '<span class="tag hi">CC</span>' : ''}</div>
+          ${n.status === 'FAILED' && n.message ? `<div class="sub" style="white-space:normal;margin-top:4px">${esc(n.message)}</div>` : ''}
+        </div>
+        ${favBtn(c)}
+      </div>
+      ${cur ? `<div class="prog"><div class="sub">NOW · ${hhmm(cur.start)} – ${hhmm(cur.stop)}${cur.category ? ' · ' + esc(cur.category) : ''}</div>
+          <div class="t">${esc(cur.title)}</div>${cur.subtitle ? `<div class="sub">${esc(cur.subtitle)}</div>` : ''}
+          <div class="progress"><i style="width:${pct(cur)}%"></i></div>
+          ${cur.description ? `<div class="d">${esc(cur.description)}</div>` : ''}</div>`
+        : `<div class="prog"><div class="d">No guide information for this channel.</div></div>`}
+      <div class="remote">
+        <button class="btn" onclick="ctl('down')">▲ Channel</button>
+        <button class="btn" onclick="ctl('up')">▼ Channel</button>
+        <button class="btn" onclick="ctl('previous')">⟲ Last</button>
+        <button class="btn" onclick="ctl('stop')">■ Stop</button>
+      </div>
+    </div>
+    ${next.length ? `<h2>Up next</h2><div class="card">${next.map(p => `<div class="row"><div style="width:54px;flex:none;white-space:nowrap;font-weight:700;color:var(--muted)">${hhmm(p.start)}</div><div class="grow"><div class="name">${esc(p.title)}</div><div class="sub">${esc(p.subtitle || p.category || '')}</div></div></div>`).join('')}</div>` : ''}
+    ${n.sources.length > 1 ? `<h2>Sources · ${n.sources.length}</h2><div class="card">${opts(
+        n.sources.filter((s, i) => showAllSources || i < 5 || s.current).map(s => ({ ...s, html: `<div class="name">Source ${s.index + 1}${s.quality ? ' · ' + esc(s.quality) : ''}${s.languages.length ? ' · ' + esc(s.languages.join('/')) : ''}</div><div class="sub"><span class="dot ${s.health}"></span>${healthLabel[s.health]}${s.labels.length ? ' · ' + esc(s.labels.join(', ')) : ''}</div>` })),
+        s => s.current, s => `ctl('source', ${s.index})`)}${!showAllSources && n.sources.length > 5 ? `<div class="opt" onclick="showAllSources=true;renderNow()"><div class="grow name" style="color:var(--primary)">Show all ${n.sources.length} sources</div></div>` : ''}</div>` : ''}
+    ${n.audio.length > 1 ? `<h2>Audio</h2><div class="card">${opts(n.audio.map(t => ({ ...t, html: `<div class="name">${esc(t.label)}</div>` })), t => t.selected, t => `ctl('audio', ${t.index})`)}</div>` : ''}
+    ${n.subtitles.length ? `<h2>Subtitles</h2><div class="card">${opts(
+        [{ index: null, selected: !n.subtitlesOn, html: '<div class="name">Off</div>' }, ...n.subtitles.map(t => ({ ...t, html: `<div class="name">${esc(t.label)}</div>` }))],
+        t => t.selected, t => `ctl('subtitles', ${t.index})`)}</div>` : ''}
+    ${n.related.length ? `<h2>Related channels</h2><div class="hscroll">${n.related.map(r => tile(remember([r.channel])[0], r.now)).join('')}</div>` : ''}`;
+}
+function tile(c, nowTitle) {
+  return `<div class="tile" onclick="play('${esc(c.id)}')">${logo(c)}<div class="name" style="font-size:13px">${esc(c.name)}</div>
+    <div class="sub">${nowTitle ? esc(nowTitle) : `<span class="dot ${c.health}"></span>${esc(c.country || '')}${c.quality ? ' · ' + esc(c.quality) : ''}`}</div></div>`;
+}
+async function ctl(action, index) {
+  const labels = { up: 'Channel up', down: 'Channel down', previous: 'Previous channel', stop: 'Stopped', source: 'Switching source', audio: 'Audio changed', subtitles: index == null ? 'Subtitles off' : 'Subtitles on' };
+  toast(labels[action] || action);
+  await safely(() => post('player', { action, index }));
+  setTimeout(loadNow, 900);
+}
+
+// ------------------------------------------------------------------ guide
+const PX_MIN = 4, CH_W = 96;
+const guide = { filter: safeGet('guideFilter') || 'fav', offset: 0, rows: [], loaded: false, from: 0, to: 0, total: 0 };
+async function loadGuide(more = false) {
+  if (!more) { guide.offset = 0; guide.rows = []; }
+  $('#guideStatus').innerHTML = '<span class="spin"></span> Loading guide…';
+  try {
+    const g = await api(`guide?filter=${encodeURIComponent(guide.filter)}&offset=${guide.offset}&limit=40&hours=4`);
+    guide.loaded = true; guide.from = g.from; guide.to = g.to; guide.total = g.total;
+    if (!g.filters.some(f => f[0] === guide.filter)) guide.filter = g.filters[0]?.[0] || 'all';
+    guide.rows.push(...g.rows); guide.offset += g.rows.length;
+    remember(g.rows.map(r => r.channel));
+    $('#guideFilters').innerHTML = g.filters.map(([k, l]) => `<button class="chip ${k === guide.filter ? 'on' : ''}" onclick="setGuideFilter('${esc(k)}')">${esc(l)}</button>`).join('');
+    $('#guideStatus').textContent = g.total ? `${guide.rows.length} of ${g.total} channels with guide data · tap a show` : 'No guide data in this filter.';
+    $('#guideMore').hidden = guide.rows.length >= g.total;
+    renderGuide();
+  } catch (e) { if (e.message !== 'pin') $('#guideStatus').textContent = 'Can’t load the guide. Is the TV app open?'; }
+}
+function setGuideFilter(k) { guide.filter = k; safeSet('guideFilter', k); loadGuide(); }
+function renderGuide() {
+  const width = (guide.to - guide.from) / 60000 * PX_MIN;
+  const x = t => (Math.max(t, guide.from) - guide.from) / 60000 * PX_MIN;
+  const now = Date.now();
+  let times = '';
+  for (let t = guide.from; t < guide.to; t += 30 * 60000) times += `<span style="left:${x(t)}px">${hhmm(t)}</span>`;
+  const rows = guide.rows.map((r, ri) => {
+    const c = r.channel;
+    const progs = r.programs.map((p, pi) => {
+      const l = x(p.start), w = Math.max(x(Math.min(p.stop, guide.to)) - l - 3, 10);
+      const cls = p.start <= now && p.stop > now ? 'live' : p.stop <= now ? 'past' : '';
+      return `<div class="tl-p ${cls}" style="left:${l}px;width:${w}px" onclick="openProgram(${ri},${pi})"><b>${esc(p.title)}</b><small>${hhmm(p.start)}</small></div>`;
+    }).join('');
+    return `<div class="tl-row"><div class="tl-ch" onclick="openProgram(${ri},-1)">${logo(c)}<div class="sub">${c.number ? c.number + ' · ' : ''}${esc(c.name)}</div></div>
+      <div class="tl-progs" style="width:${width}px">${progs || '<div class="tl-p" style="left:0;right:0"><small>No information</small></div>'}</div></div>`;
+  }).join('');
+  const nowLine = now >= guide.from && now <= guide.to ? `<div class="tl-now" style="left:${CH_W + x(now)}px"></div>` : '';
+  $('#tlInner').style.width = (CH_W + width) + 'px';
+  $('#tlInner').innerHTML = `<div class="tl-head"><div class="tl-corner"></div><div class="tl-times" style="width:${width}px">${times}</div></div>${rows}${nowLine}`;
+}
+function openProgram(ri, pi) {
+  const r = guide.rows[ri], c = known.get(r.channel.id) || r.channel;
+  const p = pi >= 0 ? r.programs[pi] : r.programs.find(x => x.start <= Date.now() && x.stop > Date.now());
+  const now = Date.now();
+  const when = !p ? '' : p.start <= now && p.stop > now ? 'On now' : p.start > now ? `Starts in ${Math.round((p.start - now) / 60000)} min` : 'Ended';
+  $('#sheet').innerHTML = `
+    <div style="display:flex;gap:12px;align-items:center">${logo(c)}<div class="grow"><div class="name">${c.number ? c.number + ' · ' : ''}${esc(c.name)}</div><div class="sub"><span class="dot ${c.health}"></span>${healthLabel[c.health]}${c.quality ? ' · ' + esc(c.quality) : ''}</div></div>${favBtn(c)}</div>
+    ${p ? `<div style="margin-top:14px" class="sub">${hhmm(p.start)} – ${hhmm(p.stop)} · ${when}${p.category ? ' · ' + esc(p.category) : ''}</div>
+      <div style="font-size:19px;font-weight:700;margin-top:2px">${esc(p.title)}</div>
+      ${p.subtitle ? `<div class="sub">${esc(p.subtitle)}</div>` : ''}
+      ${p.start <= now && p.stop > now ? `<div class="progress"><i style="width:${pct(p)}%"></i></div>` : ''}
+      ${p.description ? `<p style="color:var(--muted);font-size:14px">${esc(p.description)}</p>` : ''}` : '<p class="sub">No programme information.</p>'}
+    <button class="btn primary" style="width:100%;margin-top:12px;padding:12px" onclick="play('${esc(c.id)}');closeSheet()">▶ Watch ${esc(c.name)} on TV</button>`;
+  $('#sheet').classList.add('on'); $('#sheetBg').classList.add('on');
+}
+function closeSheet() { $('#sheet').classList.remove('on'); $('#sheetBg').classList.remove('on'); }
+
+// ------------------------------------------------------------------ boot
 function boot() {
   $('#pinView').hidden = true; $('#app').hidden = false;
-  const t = safeGet('tab'); if (t) document.querySelector(`#tabs button[data-t="${t}"]`)?.click();
-  refresh();
+  refresh().then(() => openTab(safeGet('tab') || 'now'));
 }
-setInterval(() => { if (!document.hidden && !$('#app').hidden) refresh(); }, 5000);
+setInterval(() => { if (!document.hidden && !$('#app').hidden) refresh(); }, 6000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && currentTab === 'now') loadNow(); });
 pin ? boot() : showPin();
 </script>
 </body>

@@ -33,7 +33,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val settings = g.settings.state
     val syncStatus = g.sync.status
     val meta = repo.meta
-    val player = PlayerController(app, g)
+    val player = PlayerController(app, g).also { g.player = it }
 
     var tab by mutableStateOf(Tab.HOME)
     var playerOpen by mutableStateOf(false)
@@ -121,6 +121,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun scheduleProbe() = IpgtvApp.probeNow(getApplication())
 
     override fun onCleared() {
+        if (g.player === player) g.player = null
         player.release()
     }
 }

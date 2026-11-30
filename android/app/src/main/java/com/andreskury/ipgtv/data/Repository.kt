@@ -77,6 +77,8 @@ class Repository(
 
     init {
         scope.launch(Dispatchers.IO) { reload() }
+        // Build the search index ahead of the first search.
+        scope.launch(Dispatchers.Default) { catalog.collect { if (it.all.isNotEmpty()) index(it) } }
     }
 
     suspend fun reload() {
@@ -193,26 +195,58 @@ class Repository(
         settings.update { it.copy(lastChannelId = channelId) }
     }
 
+    /** Pre-normalized names, rebuilt only when the catalog changes (normalizing 12k names per keystroke was slow). */
+    private class SearchEntry(val norm: String, val lower: String, val idLower: String, val ch: Channel)
+    @Volatile private var searchIndex: Triple<Catalog, List<SearchEntry>, List<SearchEntry>>? = null
+
+    private fun index(c: Catalog): Pair<List<SearchEntry>, List<SearchEntry>> {
+        searchIndex?.let { if (it.first === c) return it.second to it.third }
+        fun build(list: Collection<Channel>) = list.map { SearchEntry(normalizeName(it.name), it.name.lowercase(), it.id.lowercase(), it) }
+        val lineup = build(c.lineup)
+        val all = build(c.all.values)
+        searchIndex = Triple(c, lineup, all)
+        return lineup to all
+    }
+
     fun search(query: String, limit: Int = 60, includeFiltered: Boolean = false): List<Channel> {
         val c = catalog.value
-        val source = if (includeFiltered) c.all.values else c.lineup
-        if (query.isBlank()) return source.take(limit)
+        if (query.isBlank()) return (if (includeFiltered) c.all.values else c.lineup).take(limit)
+        val (lineup, all) = index(c)
+        val source = if (includeFiltered) all else lineup
         val q = normalizeName(query)
         val words = query.lowercase().split(' ').filter { it.isNotBlank() }
-        return source.asSequence()
-            .map { ch ->
-                val n = normalizeName(ch.name)
-                val score = when {
-                    n == q -> 0
-                    n.startsWith(q) -> 1
-                    n.contains(q) -> 2
-                    words.all { ch.name.lowercase().contains(it) || ch.id.lowercase().contains(it) } -> 3
-                    else -> 99
-                }
-                score to ch
+        val hits = ArrayList<Pair<Int, Channel>>()
+        for (e in source) {
+            val score = when {
+                q.isNotEmpty() && e.norm == q -> 0
+                q.isNotEmpty() && e.norm.startsWith(q) -> 1
+                q.isNotEmpty() && e.norm.contains(q) -> 2
+                words.all { e.lower.contains(it) || e.idLower.contains(it) } -> 3
+                else -> continue
             }
-            .filter { it.first < 99 }
+            hits += score to e.ch
+        }
+        return hits
             .sortedWith(compareBy<Pair<Int, Channel>> { it.first }.thenBy { it.second.health.ordinal }.thenBy { it.second.number.takeIf { n -> n > 0 } ?: Int.MAX_VALUE })
+            .take(limit).map { it.second }
+    }
+
+    /** Channels similar to [ch]: same category (same country first), then same country. */
+    fun related(ch: Channel, limit: Int = 12): List<Channel> {
+        val c = catalog.value
+        val cats = ch.categories.toSet()
+        return c.lineup.asSequence()
+            .filter { it.id != ch.id && it.health != Health.DEAD }
+            .map { o ->
+                val shared = o.categories.count { it in cats }
+                val quality = when (o.bestQuality) { "4K", "1080p" -> 3; "720p" -> 2; null -> 0; else -> 1 }
+                val health = when (o.health) { Health.WORKING -> 6; Health.LIKELY -> 4; Health.UNKNOWN -> 0; Health.DEAD -> -10 }
+                val score = shared * 10 + (if (o.country == ch.country) 5 else 0) + (if (o.favorite) 4 else 0) +
+                    health + quality + (if (o.hasEpg) 3 else 0)
+                (if (shared > 0 || cats.isEmpty()) score else 0) to o
+            }
+            .filter { it.first >= 12 }
+            .sortedByDescending { it.first }
             .take(limit).map { it.second }.toList()
     }
 

@@ -1,0 +1,20 @@
+- generic [ref=e2]:
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]: ipgtv
+      - generic [ref=e17]: ▶ ABC
+    - navigation [ref=e6]:
+      - button "Now" [ref=e7]
+      - button "Guide" [ref=e8]
+      - button "Channels" [ref=e9]
+      - button "Favorites" [ref=e10]
+      - button "Settings" [ref=e11]
+  - main [ref=e12]:
+    - generic [ref=e580]:
+      - textbox "Search channels (name or id, e.g. cnn, espn, .us)" [active] [ref=e581]
+      - generic [ref=e582]:
+        - checkbox "Include channels hidden by filters" [ref=e583]
+        - text: Include channels hidden by filters
+      - generic [ref=e584]: Type to search
+      - heading "Hidden channels" [level=2] [ref=e586]
+      - generic [ref=e587]: Nothing hidden

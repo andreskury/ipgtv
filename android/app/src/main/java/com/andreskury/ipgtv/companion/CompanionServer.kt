@@ -10,6 +10,9 @@ import com.andreskury.ipgtv.data.Channel
 import com.andreskury.ipgtv.data.FilterMode
 import com.andreskury.ipgtv.data.Health
 import com.andreskury.ipgtv.data.db.SourceEntity
+import com.andreskury.ipgtv.data.db.ProgramEntity
+import com.andreskury.ipgtv.data.languageName
+import com.andreskury.ipgtv.data.qualityLabel
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
@@ -56,6 +59,26 @@ data class StateDto(
     val countries: Map<String, String>,
 )
 
+@Serializable data class ProgramDto(val start: Long, val stop: Long, val title: String, val subtitle: String?, val description: String?, val category: String?, val icon: String?)
+@Serializable data class SourceDto(val index: Int, val quality: String?, val languages: List<String>, val health: Health, val labels: List<String>, val current: Boolean)
+@Serializable data class TrackDto(val index: Int, val label: String, val selected: Boolean)
+@Serializable data class RelatedDto(val channel: ChannelDto, val now: String?)
+@Serializable data class NowDto(
+    val channel: ChannelDto?,
+    val status: String,
+    val message: String?,
+    val resolution: String?,
+    val programs: List<ProgramDto>,
+    val sources: List<SourceDto>,
+    val audio: List<TrackDto>,
+    val subtitles: List<TrackDto>,
+    val subtitlesOn: Boolean,
+    val related: List<RelatedDto>,
+    val languages: List<String>,
+)
+@Serializable data class GuideRowDto(val channel: ChannelDto, val programs: List<ProgramDto>)
+@Serializable data class GuideDto(val from: Long, val to: Long, val total: Int, val filters: List<List<String>>, val rows: List<GuideRowDto>)
+@Serializable data class PlayerBody(val action: String, val index: Int? = null, val channelId: String? = null)
 @Serializable data class SourceEntityDto(val id: Long, val type: String, val name: String, val url: String, val enabled: Boolean)
 @Serializable data class SyncDto(val running: Boolean, val message: String, val error: String?)
 @Serializable data class IdBody(val channelId: String, val on: Boolean = true)
@@ -102,7 +125,29 @@ class CompanionServer(private val context: Context, private val g: AppGraph) {
                         call.respond(g.repo.search(q, 80, includeFiltered = all).map { it.dto() })
                     }
                     post("/api/favorites") {
-                        val b = call.receive<IdBody>(); g.repo.setFavorite(b.channelId, b.on); call.respond(ok())
+                        val b = call.receive<IdBody>(); g.repo.setFavorite(b.channelId, b.on)
+                        call.respond(mapOf("ok" to true, "favorite" to b.on))
+                    }
+                    get("/api/now") { call.respond(now()) }
+                    get("/api/guide") {
+                        val q = call.request.queryParameters
+                        call.respond(guide(q["filter"] ?: "fav", q["offset"]?.toIntOrNull() ?: 0, q["limit"]?.toIntOrNull()?.coerceIn(1, 100) ?: 40, q["hours"]?.toIntOrNull()?.coerceIn(1, 12) ?: 4))
+                    }
+                    post("/api/player") {
+                        val b = call.receive<PlayerBody>()
+                        val cmd = when (b.action) {
+                            "play" -> b.channelId?.let { RemoteCommand.Play(it) }
+                            "up" -> RemoteCommand.Step(1)
+                            "down" -> RemoteCommand.Step(-1)
+                            "previous" -> RemoteCommand.Previous
+                            "stop" -> RemoteCommand.Stop
+                            "source" -> b.index?.let { RemoteCommand.Source(it) }
+                            "subtitles" -> RemoteCommand.Subtitles(b.index)
+                            "audio" -> b.index?.let { RemoteCommand.Audio(it) }
+                            else -> null
+                        }
+                        if (cmd == null) call.respond(HttpStatusCode.BadRequest, mapOf("error" to "bad action"))
+                        else { g.remote.tryEmit(cmd); call.respond(ok()) }
                     }
                     put("/api/favorites/order") {
                         g.repo.setFavoriteOrder(call.receive<OrderBody>().ids); call.respond(ok())
@@ -168,6 +213,61 @@ class CompanionServer(private val context: Context, private val g: AppGraph) {
             health = c.lineup.groupingBy { it.health }.eachCount(),
             countries = g.repo.meta.value.countries.mapValues { it.value.name },
         )
+    }
+
+    private fun ProgramEntity.dto() = ProgramDto(start, stop, title, subtitle, description, category, icon)
+
+    private suspend fun now(): NowDto {
+        val c = g.repo.catalog.value
+        val st = g.player?.state?.value
+        val id = g.nowPlaying.value
+        val ch = id?.let { c.all[it] } ?: st?.channel
+        if (ch == null || st == null) {
+            return NowDto(null, "IDLE", null, null, emptyList(), emptyList(), emptyList(), emptyList(), false, emptyList(), emptyList())
+        }
+        val nowMs = System.currentTimeMillis()
+        val programs = g.db.programs().upcoming(ch.id, nowMs, 6)
+        val related = g.repo.related(ch, 12)
+        val nowTitles = g.db.programs().nowAll(nowMs).associate { it.channelId to it.title }
+        return NowDto(
+            channel = ch.dto(),
+            status = st.status.name,
+            message = st.message,
+            resolution = st.resolution,
+            programs = programs.map { it.dto() },
+            sources = ch.streams.mapIndexed { i, s ->
+                SourceDto(i, qualityLabel(s.height), s.languages.mapNotNull { languageName(it) }, s.health, s.labels, i == st.streamIndex)
+            },
+            audio = st.audioTracks.mapIndexed { i, t -> TrackDto(i, t.label, t.selected) },
+            subtitles = st.textTracks.mapIndexed { i, t -> TrackDto(i, t.label, st.subtitlesOn && t.selected) },
+            subtitlesOn = st.subtitlesOn,
+            related = related.map { RelatedDto(it.dto(), nowTitles[it.id]) },
+            languages = ch.streamLanguages.mapNotNull { languageName(it) },
+        )
+    }
+
+    private suspend fun guide(filter: String, offset: Int, limit: Int, hours: Int): GuideDto {
+        val c = g.repo.catalog.value
+        val withGuide = g.db.programs().channelIds().toHashSet()
+        val base = c.lineup.filter { it.id in withGuide }
+        val list = when {
+            filter == "fav" -> base.filter { it.favorite }.ifEmpty { base }
+            filter.startsWith("cat:") -> base.filter { filter.removePrefix("cat:") in it.categories }
+            else -> base
+        }
+        val nowMs = System.currentTimeMillis()
+        val from = nowMs - nowMs % (30 * 60_000L)
+        val to = from + hours * 3_600_000L
+        val page = list.drop(offset).take(limit)
+        val progs = if (page.isEmpty()) emptyMap() else g.db.programs().range(page.map { it.id }, from, to).groupBy { it.channelId }
+        val metaCats = g.repo.meta.value.categories
+        val filters = buildList {
+            if (base.any { it.favorite }) add(listOf("fav", "Favorites"))
+            add(listOf("all", "All"))
+            base.flatMap { it.categories }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(10)
+                .forEach { add(listOf("cat:${it.key}", metaCats[it.key] ?: it.key.replaceFirstChar { ch -> ch.uppercase() })) }
+        }
+        return GuideDto(from, to, list.size, filters, page.map { ch -> GuideRowDto(ch.dto(), progs[ch.id].orEmpty().map { it.dto() }) })
     }
 
     private fun Channel.dto() = ChannelDto(id, name, number, country, logo, health, favorite, hidden, categories, streams.size, bestQuality, hasEpg)

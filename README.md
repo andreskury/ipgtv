@@ -129,17 +129,20 @@ at least 2 minutes of total viewing to qualify.
 ### Phone companion
 
 Open **Settings** on the TV and scan the QR code. Your phone must be on the same Wi-Fi.
-The page lets you:
-- reorder favorites
-- search and send a channel to the TV
-- hide and unhide channels
-- add M3U or XMLTV sources
-- set the home country and country/language filters
-- change the pipeline URL
-- trigger a refresh or stream check
-
 Every API call needs the PIN shown on the TV. The server only runs while the app process
-is alive.
+is alive. Tabs:
+
+- **Now**: what the TV is playing: current show with progress and description, up next,
+  remote buttons (channel ▲ ▼, last channel, stop), sources with quality/language,
+  audio and subtitle tracks, and related channels (tap to play).
+- **Guide**: a phone-sized timeline (4 hours, 40 channels per page) with the same filters
+  as the TV. Tap a show for details and "Watch on TV".
+- **Channels**: search (results as you type) with favorite, hide and play buttons.
+- **Favorites**: reorder favorites; auto favorites; health counts.
+- **Settings**: filters, home country, data URL, refresh / stream check, extra M3U/XMLTV sources.
+
+Refresh from a computer over ADB:
+`adb shell am start -n com.andreskury.ipgtv/.ui.MainActivity --es action refresh`
 
 ## Customizing the EPG scope
 

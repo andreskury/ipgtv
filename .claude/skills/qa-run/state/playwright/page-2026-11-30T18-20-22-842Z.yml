@@ -1,0 +1,715 @@
+- generic [ref=e2]:
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]: ipgtv
+      - generic [ref=e17]: ▶ ABC
+    - navigation [ref=e6]:
+      - button "Now" [ref=e7]
+      - button "Guide" [active] [ref=e8]
+      - button "Channels" [ref=e9]
+      - button "Favorites" [ref=e10]
+      - button "Settings" [ref=e11]
+  - main [ref=e12]:
+    - generic [ref=e18]:
+      - generic [ref=e19]:
+        - button "All" [ref=e20]
+        - button "Series" [ref=e21]
+        - button "Movies" [ref=e22]
+        - button "Kids" [ref=e23]
+        - button "Sports" [ref=e24]
+        - button "Entertainment" [ref=e25]
+        - button "General" [ref=e26]
+        - button "Documentary" [ref=e27]
+        - button "News" [ref=e28]
+        - button "Music" [ref=e29]
+        - button "Comedy" [ref=e30]
+      - generic [ref=e31]: 40 of 784 channels with guide data · tap a show
+      - generic [ref=e33]:
+        - generic [ref=e36]:
+          - generic [ref=e37]: 03:00 p. m.
+          - generic [ref=e38]: 03:30 p. m.
+          - generic [ref=e39]: 04:00 p. m.
+          - generic [ref=e40]: 04:30 p. m.
+          - generic [ref=e41]: 05:00 p. m.
+          - generic [ref=e42]: 05:30 p. m.
+          - generic [ref=e43]: 06:00 p. m.
+          - generic [ref=e44]: 06:30 p. m.
+        - generic [ref=e45]:
+          - generic [ref=e46] [cursor=pointer]: 17 · 3ABN English
+          - generic [ref=e48]:
+            - generic [ref=e49] [cursor=pointer]:
+              - generic [ref=e50]: Behold the Lamb Presents
+              - text: 03:00 p. m.
+            - generic [ref=e51] [cursor=pointer]:
+              - generic [ref=e52]: Ultimate Prescription
+              - text: 04:00 p. m.
+            - generic [ref=e53] [cursor=pointer]:
+              - generic [ref=e54]: Abundant Living
+              - text: 04:30 p. m.
+            - generic [ref=e55] [cursor=pointer]:
+              - generic [ref=e56]: Action 4 Life
+              - text: 05:00 p. m.
+            - generic [ref=e57] [cursor=pointer]:
+              - generic [ref=e58]: A Wolf in Sheep's Clothing
+              - text: 05:30 p. m.
+            - generic [ref=e59] [cursor=pointer]:
+              - generic [ref=e60]: 3ABN Today Bible Q&A
+              - text: 06:00 p. m.
+        - generic [ref=e61]:
+          - generic [ref=e62] [cursor=pointer]: 21 · 3ABN Latino
+          - generic [ref=e64]:
+            - generic [ref=e65] [cursor=pointer]:
+              - generic [ref=e66]: El santuario, salvación y nuestro salvador
+              - text: 03:00 p. m.
+            - generic [ref=e67] [cursor=pointer]:
+              - generic [ref=e68]: La gran revelación
+              - text: 03:30 p. m.
+            - generic [ref=e69] [cursor=pointer]:
+              - generic [ref=e70]: Vida en acción
+              - text: 04:00 p. m.
+            - generic [ref=e71] [cursor=pointer]:
+              - generic [ref=e72]: Cocinemos juntos
+              - text: 04:30 p. m.
+            - generic [ref=e73] [cursor=pointer]:
+              - generic [ref=e74]: Anclas de la verdad
+              - text: 05:00 p. m.
+            - generic [ref=e75] [cursor=pointer]:
+              - generic [ref=e76]: Maravillosa creación
+              - text: 06:00 p. m.
+            - generic [ref=e77] [cursor=pointer]:
+              - generic [ref=e78]: Remedios caseros
+              - text: 06:30 p. m.
+        - generic [ref=e79]:
+          - generic [ref=e80] [cursor=pointer]: 24 · 48 Hours
+          - generic [ref=e82]:
+            - generic [ref=e83] [cursor=pointer]:
+              - generic [ref=e84]: 48 Hours
+              - text: 03:00 p. m.
+            - generic [ref=e85] [cursor=pointer]:
+              - generic [ref=e86]: 48 Hours
+              - text: 04:00 p. m.
+            - generic [ref=e87] [cursor=pointer]:
+              - generic [ref=e88]: 48 Hours
+              - text: 04:59 p. m.
+            - generic [ref=e89] [cursor=pointer]:
+              - generic [ref=e90]: 48 Hours
+              - text: 06:00 p. m.
+        - generic [ref=e91]:
+          - generic [ref=e92] [cursor=pointer]: 25 · 5 Cops
+          - generic [ref=e94]:
+            - generic [ref=e95] [cursor=pointer]:
+              - generic [ref=e96]: "Police Interceptors: Episode 9"
+              - text: 03:06 p. m.
+            - generic [ref=e97] [cursor=pointer]:
+              - generic [ref=e98]: "Police Interceptors: Episode 4"
+              - text: 03:57 p. m.
+            - generic [ref=e99] [cursor=pointer]:
+              - generic [ref=e100]: Police Interceptors
+              - text: 04:48 p. m.
+            - generic [ref=e101] [cursor=pointer]:
+              - generic [ref=e102]: "Police Interceptors: Episode 3"
+              - text: 05:42 p. m.
+            - generic [ref=e103] [cursor=pointer]:
+              - generic [ref=e104]: Police Interceptors
+              - text: 06:33 p. m.
+        - generic [ref=e105]:
+          - generic [ref=e106] [cursor=pointer]: 28 · 70s Cinema
+          - generic [ref=e108]:
+            - generic [ref=e109] [cursor=pointer]:
+              - generic [ref=e110]: Harold and Maude
+              - text: 04:00 p. m.
+            - generic [ref=e111] [cursor=pointer]:
+              - generic [ref=e112]: Barefoot In The Park
+              - text: 06:00 p. m.
+        - generic [ref=e113]:
+          - generic [ref=e114] [cursor=pointer]: 29 · 80s Rewind
+          - generic [ref=e116]:
+            - generic [ref=e117] [cursor=pointer]:
+              - generic [ref=e118]: An Officer and a Gentleman
+              - text: 04:00 p. m.
+            - generic [ref=e119] [cursor=pointer]:
+              - generic [ref=e120]: Fatal Attraction
+              - text: 06:45 p. m.
+        - generic [ref=e121]:
+          - generic [ref=e122] [cursor=pointer]: 32 · 90s Throwback
+          - generic [ref=e125] [cursor=pointer]:
+            - generic [ref=e126]: Good Will Hunting
+            - text: 05:00 p. m.
+        - generic [ref=e127]:
+          - generic [ref=e128] [cursor=pointer]: 33 · A&E Latin America
+          - generic [ref=e130]:
+            - generic [ref=e131] [cursor=pointer]:
+              - generic [ref=e132]: ¿Quién da má$?
+              - text: 02:48 p. m.
+            - generic [ref=e133] [cursor=pointer]:
+              - generic [ref=e134]: ¿Quién da má$?
+              - text: 03:44 p. m.
+            - generic [ref=e135] [cursor=pointer]:
+              - generic [ref=e136]: ¿Quién da má$?
+              - text: 04:40 p. m.
+            - generic [ref=e137] [cursor=pointer]:
+              - generic [ref=e138]: ¿Quién da má$?
+              - text: 05:36 p. m.
+            - generic [ref=e139] [cursor=pointer]:
+              - generic [ref=e140]: ¿Quién da má$?
+              - text: 06:32 p. m.
+        - generic [ref=e141]:
+          - generic [ref=e142] [cursor=pointer]: 34 · ABC
+          - generic [ref=e144]: No information
+        - generic [ref=e146]:
+          - generic [ref=e147] [cursor=pointer]: 35 · ABC News Live
+          - generic [ref=e149]:
+            - generic [ref=e150] [cursor=pointer]:
+              - generic [ref=e151]: ABC News Live
+              - text: 03:30 p. m.
+            - generic [ref=e152] [cursor=pointer]:
+              - generic [ref=e153]: ABC News Live
+              - text: 04:00 p. m.
+            - generic [ref=e154] [cursor=pointer]:
+              - generic [ref=e155]: ABC News Live
+              - text: 04:30 p. m.
+            - generic [ref=e156] [cursor=pointer]:
+              - generic [ref=e157]: ABC News Live
+              - text: 05:00 p. m.
+            - generic [ref=e158] [cursor=pointer]:
+              - generic [ref=e159]: ABC News Live
+              - text: 05:30 p. m.
+            - generic [ref=e160] [cursor=pointer]:
+              - generic [ref=e161]: ABC News Live Reports
+              - text: 06:00 p. m.
+            - generic [ref=e162] [cursor=pointer]:
+              - generic [ref=e163]: Searched
+              - text: 06:30 p. m.
+        - generic [ref=e164]:
+          - generic [ref=e165] [cursor=pointer]: 50 · Acapulco Shore
+          - generic [ref=e167]:
+            - generic [ref=e168] [cursor=pointer]:
+              - generic [ref=e169]: Acapulco Shore en español
+              - text: 03:00 p. m.
+            - generic [ref=e170] [cursor=pointer]:
+              - generic [ref=e171]: Acapulco Shore en español
+              - text: 04:00 p. m.
+            - generic [ref=e172] [cursor=pointer]:
+              - generic [ref=e173]: Acapulco Shore en español
+              - text: 05:00 p. m.
+            - generic [ref=e174] [cursor=pointer]:
+              - generic [ref=e175]: Acapulco Shore en español
+              - text: 06:00 p. m.
+        - generic [ref=e176]:
+          - generic [ref=e177] [cursor=pointer]: 63 · Adrenalina Pura TV
+          - generic [ref=e179]:
+            - generic [ref=e180] [cursor=pointer]:
+              - generic [ref=e181]: Três Ladrões e um Bebê
+              - text: 03:27 p. m.
+            - generic [ref=e182] [cursor=pointer]:
+              - generic [ref=e183]: Milagre na Caverna
+              - text: 05:55 p. m.
+        - generic [ref=e184]:
+          - generic [ref=e185] [cursor=pointer]: 78 · Aliento Vision
+          - generic [ref=e187]:
+            - generic [ref=e188] [cursor=pointer]:
+              - generic [ref=e189]: Viviendo con sentido común
+              - text: 03:00 p. m.
+            - generic [ref=e190] [cursor=pointer]:
+              - generic [ref=e191]: Tiempo de Dios
+              - text: 03:30 p. m.
+            - generic [ref=e192] [cursor=pointer]:
+              - generic [ref=e193]: Aliento de vida
+              - text: 04:00 p. m.
+            - generic [ref=e194] [cursor=pointer]:
+              - generic [ref=e195]: Aliento de vida
+              - text: 04:30 p. m.
+            - generic [ref=e196] [cursor=pointer]:
+              - generic [ref=e197]: Súper libro
+              - text: 05:00 p. m.
+            - generic [ref=e198] [cursor=pointer]:
+              - generic [ref=e199]: The Torchlighters
+              - text: 05:30 p. m.
+            - generic [ref=e200] [cursor=pointer]:
+              - generic [ref=e201]: Beats
+              - text: 06:00 p. m.
+            - generic [ref=e202] [cursor=pointer]:
+              - generic [ref=e203]: Billy Graham Classics
+              - text: 06:30 p. m.
+        - generic [ref=e204]:
+          - generic [ref=e205] [cursor=pointer]: 91 · Always Funny Videos
+          - generic [ref=e207]:
+            - generic [ref=e208] [cursor=pointer]:
+              - generic [ref=e209]: Totally Funny Kids
+              - text: 03:00 p. m.
+            - generic [ref=e210] [cursor=pointer]:
+              - generic [ref=e211]: Totally Funny Kids
+              - text: 03:30 p. m.
+            - generic [ref=e212] [cursor=pointer]:
+              - generic [ref=e213]: Totally Funny Kids
+              - text: 04:00 p. m.
+            - generic [ref=e214] [cursor=pointer]:
+              - generic [ref=e215]: Totally Funny Kids
+              - text: 04:30 p. m.
+            - generic [ref=e216] [cursor=pointer]:
+              - generic [ref=e217]: Totally Funny Kids
+              - text: 05:00 p. m.
+            - generic [ref=e218] [cursor=pointer]:
+              - generic [ref=e219]: Totally Funny Kids
+              - text: 05:30 p. m.
+            - generic [ref=e220] [cursor=pointer]:
+              - generic [ref=e221]: Totally Funny Kids
+              - text: 06:00 p. m.
+            - generic [ref=e222] [cursor=pointer]:
+              - generic [ref=e223]: Totally Funny Kids
+              - text: 06:30 p. m.
+        - generic [ref=e224]:
+          - generic [ref=e225] [cursor=pointer]: 94 · AMC Latin America
+          - generic [ref=e227]:
+            - generic [ref=e228] [cursor=pointer]:
+              - generic [ref=e229]: El peso del talento
+              - text: 01:50 p. m.
+            - generic [ref=e230] [cursor=pointer]:
+              - generic [ref=e231]: El cazarrecompensas
+              - text: 03:40 p. m.
+            - generic [ref=e232] [cursor=pointer]:
+              - generic [ref=e233]: RED
+              - text: 05:40 p. m.
+        - generic [ref=e234]:
+          - generic [ref=e235] [cursor=pointer]: 99 · America's Test Kitchen
+          - generic [ref=e237]:
+            - generic [ref=e238] [cursor=pointer]:
+              - generic [ref=e239]: America's Test Kitchen
+              - text: 03:15 p. m.
+            - generic [ref=e240] [cursor=pointer]:
+              - generic [ref=e241]: America's Test Kitchen
+              - text: 03:45 p. m.
+            - generic [ref=e242] [cursor=pointer]:
+              - generic [ref=e243]: America's Test Kitchen
+              - text: 04:14 p. m.
+            - generic [ref=e244] [cursor=pointer]:
+              - generic [ref=e245]: Cook's Country
+              - text: 04:44 p. m.
+            - generic [ref=e246] [cursor=pointer]:
+              - generic [ref=e247]: America's Test Kitchen
+              - text: 05:13 p. m.
+            - generic [ref=e248] [cursor=pointer]:
+              - generic [ref=e249]: America's Test Kitchen
+              - text: 05:43 p. m.
+            - generic [ref=e250] [cursor=pointer]:
+              - generic [ref=e251]: America's Test Kitchen
+              - text: 06:12 p. m.
+            - generic [ref=e252] [cursor=pointer]:
+              - generic [ref=e253]: America's Test Kitchen
+              - text: 06:44 p. m.
+        - generic [ref=e254]:
+          - generic [ref=e255] [cursor=pointer]:
+            - generic [ref=e256]: AV
+            - generic [ref=e257]: 100 · America's Voice
+          - generic [ref=e258]:
+            - generic [ref=e259] [cursor=pointer]:
+              - generic [ref=e260]: Human Events Daily
+              - text: 04:00 p. m.
+            - generic [ref=e261] [cursor=pointer]:
+              - generic [ref=e262]: America's Voice Live
+              - text: 05:00 p. m.
+            - generic [ref=e263] [cursor=pointer]:
+              - generic [ref=e264]: Bolling!
+              - text: 06:00 p. m.
+        - generic [ref=e265]:
+          - generic [ref=e266] [cursor=pointer]: 101 · America's Voice News
+          - generic [ref=e268]:
+            - generic [ref=e269] [cursor=pointer]:
+              - generic [ref=e270]: Human Events Daily
+              - text: 04:00 p. m.
+            - generic [ref=e271] [cursor=pointer]:
+              - generic [ref=e272]: America's Voice Live
+              - text: 05:00 p. m.
+            - generic [ref=e273] [cursor=pointer]:
+              - generic [ref=e274]: Bolling!
+              - text: 06:00 p. m.
+        - generic [ref=e275]:
+          - generic [ref=e276] [cursor=pointer]: 102 · American Heroes Channel
+          - generic [ref=e278]:
+            - generic [ref=e279] [cursor=pointer]:
+              - generic [ref=e280]: The American Revolution
+              - text: 03:00 p. m.
+            - generic [ref=e281] [cursor=pointer]:
+              - generic [ref=e282]: American Titans
+              - text: 04:00 p. m.
+            - generic [ref=e283] [cursor=pointer]:
+              - generic [ref=e284]: American Titans
+              - text: 05:00 p. m.
+            - generic [ref=e285] [cursor=pointer]:
+              - generic [ref=e286]: American Titans
+              - text: 06:00 p. m.
+        - generic [ref=e287]:
+          - generic [ref=e288] [cursor=pointer]: 108 · Ana y los 7
+          - generic [ref=e290]:
+            - generic [ref=e291] [cursor=pointer]:
+              - generic [ref=e292]: "Ana y los 7: La Boda"
+              - text: 03:05 p. m.
+            - generic [ref=e293] [cursor=pointer]:
+              - generic [ref=e294]: "Ana y los 7: La Noche de Bodas"
+              - text: 04:13 p. m.
+            - generic [ref=e295] [cursor=pointer]:
+              - generic [ref=e296]: "Ana y los 7: Noches sin Ana"
+              - text: 05:24 p. m.
+            - generic [ref=e297] [cursor=pointer]:
+              - generic [ref=e298]: "Ana y los 7: Querida Hija"
+              - text: 06:38 p. m.
+        - generic [ref=e299]:
+          - generic [ref=e300] [cursor=pointer]: 109 · Andromeda
+          - generic [ref=e302]:
+            - generic [ref=e303] [cursor=pointer]:
+              - generic [ref=e304]: Andromeda
+              - text: 03:18 p. m.
+            - generic [ref=e305] [cursor=pointer]:
+              - generic [ref=e306]: Andromeda
+              - text: 04:12 p. m.
+            - generic [ref=e307] [cursor=pointer]:
+              - generic [ref=e308]: Andromeda
+              - text: 05:05 p. m.
+            - generic [ref=e309] [cursor=pointer]:
+              - generic [ref=e310]: Andromeda
+              - text: 05:59 p. m.
+            - generic [ref=e311] [cursor=pointer]:
+              - generic [ref=e312]: Andromeda
+              - text: 06:52 p. m.
+        - generic [ref=e313]:
+          - generic [ref=e314] [cursor=pointer]: 110 · Anger Management Channel
+          - generic [ref=e316]:
+            - generic [ref=e317] [cursor=pointer]:
+              - generic [ref=e318]: Anger Management
+              - text: 03:18 p. m.
+            - generic [ref=e319] [cursor=pointer]:
+              - generic [ref=e320]: Anger Management
+              - text: 03:44 p. m.
+            - generic [ref=e321] [cursor=pointer]:
+              - generic [ref=e322]: Anger Management
+              - text: 04:09 p. m.
+            - generic [ref=e323] [cursor=pointer]:
+              - generic [ref=e324]: Anger Management
+              - text: 04:35 p. m.
+            - generic [ref=e325] [cursor=pointer]:
+              - generic [ref=e326]: Anger Management
+              - text: 05:00 p. m.
+            - generic [ref=e327] [cursor=pointer]:
+              - generic [ref=e328]: Anger Management
+              - text: 05:25 p. m.
+            - generic [ref=e329] [cursor=pointer]:
+              - generic [ref=e330]: Anger Management
+              - text: 05:51 p. m.
+            - generic [ref=e331] [cursor=pointer]:
+              - generic [ref=e332]: Anger Management
+              - text: 06:16 p. m.
+            - generic [ref=e333] [cursor=pointer]:
+              - generic [ref=e334]: Anger Management
+              - text: 06:42 p. m.
+        - generic [ref=e335]:
+          - generic [ref=e336] [cursor=pointer]: 111 · Animal Planet
+          - generic [ref=e338]:
+            - generic [ref=e339] [cursor=pointer]:
+              - generic [ref=e340]: Crikey! It's the Irwins
+              - text: 03:00 p. m.
+            - generic [ref=e341] [cursor=pointer]:
+              - generic [ref=e342]: Crikey! It's the Irwins
+              - text: 04:00 p. m.
+            - generic [ref=e343] [cursor=pointer]:
+              - generic [ref=e344]: Crikey! It's the Irwins
+              - text: 05:00 p. m.
+            - generic [ref=e345] [cursor=pointer]:
+              - generic [ref=e346]: Crikey! It's the Irwins
+              - text: 06:00 p. m.
+        - generic [ref=e347]:
+          - generic [ref=e348] [cursor=pointer]: 114 · Antiques Road Trip
+          - generic [ref=e350]:
+            - generic [ref=e351] [cursor=pointer]:
+              - generic [ref=e352]: Antiques Road Trip
+              - text: 03:29 p. m.
+            - generic [ref=e353] [cursor=pointer]:
+              - generic [ref=e354]: Antiques Road Trip
+              - text: 04:18 p. m.
+            - generic [ref=e355] [cursor=pointer]:
+              - generic [ref=e356]: Antiques Road Trip
+              - text: 05:10 p. m.
+            - generic [ref=e357] [cursor=pointer]:
+              - generic [ref=e358]: Antiques Road Trip
+              - text: 05:59 p. m.
+            - generic [ref=e359] [cursor=pointer]:
+              - generic [ref=e360]: Antiques Road Trip
+              - text: 06:50 p. m.
+        - generic [ref=e361]:
+          - generic [ref=e362] [cursor=pointer]: 115 · Antiques Roadshow UK
+          - generic [ref=e364]:
+            - generic [ref=e365] [cursor=pointer]:
+              - generic [ref=e366]: Antiques Roadshow UK
+              - text: 03:00 p. m.
+            - generic [ref=e367] [cursor=pointer]:
+              - generic [ref=e368]: Antiques Roadshow UK
+              - text: 03:59 p. m.
+            - generic [ref=e369] [cursor=pointer]:
+              - generic [ref=e370]: Antiques Roadshow UK
+              - text: 04:57 p. m.
+            - generic [ref=e371] [cursor=pointer]:
+              - generic [ref=e372]: Antiques Roadshow UK
+              - text: 06:04 p. m.
+        - generic [ref=e373]:
+          - generic [ref=e374] [cursor=pointer]: 116 · Archivos Forenses
+          - generic [ref=e376]:
+            - generic [ref=e377] [cursor=pointer]:
+              - generic [ref=e378]: Forensic Files
+              - text: 03:10 p. m.
+            - generic [ref=e379] [cursor=pointer]:
+              - generic [ref=e380]: Forensic Files
+              - text: 03:41 p. m.
+            - generic [ref=e381] [cursor=pointer]:
+              - generic [ref=e382]: Forensic Files
+              - text: 04:13 p. m.
+            - generic [ref=e383] [cursor=pointer]:
+              - generic [ref=e384]: Forensic Files
+              - text: 04:44 p. m.
+            - generic [ref=e385] [cursor=pointer]:
+              - generic [ref=e386]: Forensic Files
+              - text: 05:16 p. m.
+            - generic [ref=e387] [cursor=pointer]:
+              - generic [ref=e388]: Forensic Files
+              - text: 05:48 p. m.
+            - generic [ref=e389] [cursor=pointer]:
+              - generic [ref=e390]: Forensic Files
+              - text: 06:19 p. m.
+            - generic [ref=e391] [cursor=pointer]:
+              - generic [ref=e392]: Forensic Files
+              - text: 06:51 p. m.
+        - generic [ref=e393]:
+          - generic [ref=e394] [cursor=pointer]: 117 · Are We There Yet?
+          - generic [ref=e396]:
+            - generic [ref=e397] [cursor=pointer]:
+              - generic [ref=e398]: Are We There Yet?
+              - text: 03:08 p. m.
+            - generic [ref=e399] [cursor=pointer]:
+              - generic [ref=e400]: Are We There Yet?
+              - text: 03:34 p. m.
+            - generic [ref=e401] [cursor=pointer]:
+              - generic [ref=e402]: Are We There Yet?
+              - text: 03:59 p. m.
+            - generic [ref=e403] [cursor=pointer]:
+              - generic [ref=e404]: Are We There Yet?
+              - text: 04:24 p. m.
+            - generic [ref=e405] [cursor=pointer]:
+              - generic [ref=e406]: Are We There Yet?
+              - text: 04:49 p. m.
+            - generic [ref=e407] [cursor=pointer]:
+              - generic [ref=e408]: Are We There Yet?
+              - text: 05:14 p. m.
+            - generic [ref=e409] [cursor=pointer]:
+              - generic [ref=e410]: Are We There Yet?
+              - text: 05:39 p. m.
+            - generic [ref=e411] [cursor=pointer]:
+              - generic [ref=e412]: Are We There Yet?
+              - text: 06:04 p. m.
+            - generic [ref=e413] [cursor=pointer]:
+              - generic [ref=e414]: Are We There Yet?
+              - text: 06:27 p. m.
+            - generic [ref=e415] [cursor=pointer]:
+              - generic [ref=e416]: Are We There Yet?
+              - text: 06:53 p. m.
+        - generic [ref=e417]:
+          - generic [ref=e418] [cursor=pointer]: 119 · AsianCrush
+          - generic [ref=e420]:
+            - generic [ref=e421] [cursor=pointer]:
+              - generic [ref=e422]: Boys Over Flowers
+              - text: 03:25 p. m.
+            - generic [ref=e423] [cursor=pointer]:
+              - generic [ref=e424]: Boys Over Flowers
+              - text: 04:45 p. m.
+            - generic [ref=e425] [cursor=pointer]:
+              - generic [ref=e426]: Boys Over Flowers
+              - text: 06:05 p. m.
+        - generic [ref=e427]:
+          - generic [ref=e428] [cursor=pointer]: 138 · AXN Latin America
+          - generic [ref=e430]:
+            - generic [ref=e431] [cursor=pointer]:
+              - generic [ref=e432]: CSI
+              - text: 02:20 p. m.
+            - generic [ref=e433] [cursor=pointer]:
+              - generic [ref=e434]: CSI
+              - text: 03:10 p. m.
+            - generic [ref=e435] [cursor=pointer]:
+              - generic [ref=e436]: "CSI: Miami"
+              - text: 04:00 p. m.
+            - generic [ref=e437] [cursor=pointer]:
+              - generic [ref=e438]: "CSI: Miami"
+              - text: 04:50 p. m.
+            - generic [ref=e439] [cursor=pointer]:
+              - generic [ref=e440]: Hawaii Five-0
+              - text: 05:40 p. m.
+            - generic [ref=e441] [cursor=pointer]:
+              - generic [ref=e442]: Hawaii Five-0
+              - text: 06:30 p. m.
+        - generic [ref=e443]:
+          - generic [ref=e444] [cursor=pointer]: 141 · Baby Shark TV
+          - generic [ref=e446]:
+            - generic [ref=e447] [cursor=pointer]:
+              - generic [ref=e448]: Bebefinn Summer Time
+              - text: 02:59 p. m.
+            - generic [ref=e449] [cursor=pointer]:
+              - generic [ref=e450]: Share the Love, Sing with Friends
+              - text: 03:40 p. m.
+            - generic [ref=e451] [cursor=pointer]:
+              - generic [ref=e452]: Hogi's Story Theater
+              - text: 03:58 p. m.
+            - generic [ref=e453] [cursor=pointer]:
+              - generic [ref=e454]: Baby Baby Yes Papa and Mama
+              - text: 04:35 p. m.
+            - generic [ref=e455] [cursor=pointer]:
+              - generic [ref=e456]: Bebefinn Go Away, Rain!
+              - text: 05:09 p. m.
+            - generic [ref=e457] [cursor=pointer]:
+              - generic [ref=e458]: Bebefinn
+              - text: 05:43 p. m.
+            - generic [ref=e459] [cursor=pointer]:
+              - generic [ref=e460]: Baby Shark Safety Songs
+              - text: 06:02 p. m.
+            - generic [ref=e461] [cursor=pointer]:
+              - generic [ref=e462]: "Pinkfong &amp; Hogi: New Friend Ninimo"
+              - text: 06:28 p. m.
+            - generic [ref=e463] [cursor=pointer]:
+              - generic [ref=e464]: Let's Booksplore with Hogi-Space
+              - text: 06:53 p. m.
+        - generic [ref=e465]:
+          - generic [ref=e466] [cursor=pointer]: 143 · Backstage
+          - generic [ref=e468]:
+            - generic [ref=e469] [cursor=pointer]:
+              - generic [ref=e470]: Tracers
+              - text: 03:06 p. m.
+            - generic [ref=e471] [cursor=pointer]:
+              - generic [ref=e472]: Lazarus
+              - text: 05:02 p. m.
+        - generic [ref=e473]:
+          - generic [ref=e474] [cursor=pointer]: 144 · Bar Rescue
+          - generic [ref=e476]:
+            - generic [ref=e477] [cursor=pointer]:
+              - generic [ref=e478]: Bar Rescue
+              - text: 03:00 p. m.
+            - generic [ref=e479] [cursor=pointer]:
+              - generic [ref=e480]: Bar Rescue
+              - text: 04:00 p. m.
+            - generic [ref=e481] [cursor=pointer]:
+              - generic [ref=e482]: Bar Rescue
+              - text: 05:00 p. m.
+            - generic [ref=e483] [cursor=pointer]:
+              - generic [ref=e484]: Bar Rescue
+              - text: 06:00 p. m.
+        - generic [ref=e485]:
+          - generic [ref=e486] [cursor=pointer]: 150 · Baywatch
+          - generic [ref=e488]:
+            - generic [ref=e489] [cursor=pointer]:
+              - generic [ref=e490]: Baywatch
+              - text: 03:18 p. m.
+            - generic [ref=e491] [cursor=pointer]:
+              - generic [ref=e492]: Baywatch
+              - text: 04:12 p. m.
+            - generic [ref=e493] [cursor=pointer]:
+              - generic [ref=e494]: Baywatch
+              - text: 04:59 p. m.
+            - generic [ref=e495] [cursor=pointer]:
+              - generic [ref=e496]: Baywatch
+              - text: 05:52 p. m.
+            - generic [ref=e497] [cursor=pointer]:
+              - generic [ref=e498]: Baywatch
+              - text: 06:41 p. m.
+        - generic [ref=e499]:
+          - generic [ref=e500] [cursor=pointer]: 151 · BBC Home & Garden
+          - generic [ref=e502]:
+            - generic [ref=e503] [cursor=pointer]:
+              - generic [ref=e504]: George Clarke's Old House New Home
+              - text: 03:19 p. m.
+            - generic [ref=e505] [cursor=pointer]:
+              - generic [ref=e506]: Amanda and Alan's Italian Job
+              - text: 04:12 p. m.
+            - generic [ref=e507] [cursor=pointer]:
+              - generic [ref=e508]: Amanda and Alan's Italian Job
+              - text: 04:45 p. m.
+            - generic [ref=e509] [cursor=pointer]:
+              - generic [ref=e510]: Amanda and Alan's Italian Job
+              - text: 05:19 p. m.
+            - generic [ref=e511] [cursor=pointer]:
+              - generic [ref=e512]: Amanda and Alan's Italian Job
+              - text: 05:51 p. m.
+            - generic [ref=e513] [cursor=pointer]:
+              - generic [ref=e514]: Amanda and Alan's Italian Job
+              - text: 06:24 p. m.
+            - generic [ref=e515] [cursor=pointer]:
+              - generic: Amanda and Alan's Italian Job
+              - text: 06:57 p. m.
+        - generic [ref=e516]:
+          - generic [ref=e517] [cursor=pointer]: 152 · BBC Travel
+          - generic [ref=e519]:
+            - generic [ref=e520] [cursor=pointer]:
+              - generic [ref=e521]: "Joanna Lumley's Danube: Europe's Mightiest River"
+              - text: 03:43 p. m.
+            - generic [ref=e522] [cursor=pointer]:
+              - generic [ref=e523]: "Joanna Lumley's Danube: Europe's Mightiest River"
+              - text: 04:35 p. m.
+            - generic [ref=e524] [cursor=pointer]:
+              - generic [ref=e525]: "Joanna Lumley's Danube: Europe's Mightiest River"
+              - text: 05:27 p. m.
+            - generic [ref=e526] [cursor=pointer]:
+              - generic [ref=e527]: Joanna Lumley's India
+              - text: 06:21 p. m.
+        - generic [ref=e528]:
+          - generic [ref=e529] [cursor=pointer]: 157 · beIN Sports USA
+          - generic [ref=e531]:
+            - generic [ref=e532] [cursor=pointer]:
+              - generic [ref=e533]: Fútbol Turco Superliga
+              - text: 02:55 p. m.
+            - generic [ref=e534] [cursor=pointer]:
+              - generic [ref=e535]: The Express Preview
+              - text: 05:00 p. m.
+            - generic [ref=e536] [cursor=pointer]:
+              - generic [ref=e537]: Fútbol Portugués Primeira Liga
+              - text: 05:10 p. m.
+        - generic [ref=e538]:
+          - generic [ref=e539] [cursor=pointer]: 158 · beIN SPORTS XTRA
+          - generic [ref=e541]:
+            - generic [ref=e542] [cursor=pointer]:
+              - generic [ref=e543]: Ekstraklasa Soccer
+              - text: 02:55 p. m.
+            - generic [ref=e544] [cursor=pointer]:
+              - generic [ref=e545]: World Climbing Series
+              - text: 05:00 p. m.
+            - generic [ref=e546] [cursor=pointer]:
+              - generic [ref=e547]: World Climbing Series
+              - text: 06:00 p. m.
+        - generic [ref=e548]:
+          - generic [ref=e549] [cursor=pointer]: 159 · beIN SPORTS XTRA en Espanol
+          - generic [ref=e551]:
+            - generic [ref=e552] [cursor=pointer]:
+              - generic [ref=e553]: Pro Footvolley Tour
+              - text: 03:00 p. m.
+            - generic [ref=e554] [cursor=pointer]:
+              - generic [ref=e555]: FIBA 3x3 AmeriCup 2026
+              - text: 04:00 p. m.
+            - generic [ref=e556] [cursor=pointer]:
+              - generic [ref=e557]: FIBA 3x3 AmeriCup 2026
+              - text: 04:30 p. m.
+            - generic [ref=e558] [cursor=pointer]:
+              - generic [ref=e559]: Clasificación para la Copa Africana de Naciones 2027
+              - text: 05:00 p. m.
+        - generic [ref=e560]:
+          - generic [ref=e561] [cursor=pointer]: 162 · Bellator MMA
+          - generic [ref=e564] [cursor=pointer]:
+            - generic [ref=e565]: Bellator MMA Full Fight Cards
+            - text: 05:00 p. m.
+        - generic [ref=e566]:
+          - generic [ref=e567] [cursor=pointer]: 165 · Best of Dr Phil
+          - generic [ref=e569]:
+            - generic [ref=e570] [cursor=pointer]:
+              - generic [ref=e571]: Dr. Phil
+              - text: 03:15 p. m.
+            - generic [ref=e572] [cursor=pointer]:
+              - generic [ref=e573]: Dr. Phil
+              - text: 04:15 p. m.
+            - generic [ref=e574] [cursor=pointer]:
+              - generic [ref=e575]: Dr. Phil
+              - text: 05:15 p. m.
+            - generic [ref=e576] [cursor=pointer]:
+              - generic [ref=e577]: Dr. Phil
+              - text: 06:15 p. m.
+      - button "Load more channels" [ref=e579] [cursor=pointer]

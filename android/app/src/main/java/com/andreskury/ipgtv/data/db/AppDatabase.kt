@@ -128,11 +128,23 @@ interface ProgramDao {
     @Query("SELECT * FROM programs WHERE start <= :now AND stop > :now")
     fun observeNow(now: Long): Flow<List<ProgramEntity>>
 
+    @Query("SELECT * FROM programs WHERE start <= :now AND stop > :now")
+    suspend fun nowAll(now: Long): List<ProgramEntity>
+
+    @Query("SELECT * FROM programs WHERE channelId = :channelId AND stop > :now ORDER BY start LIMIT :limit")
+    suspend fun upcoming(channelId: String, now: Long, limit: Int): List<ProgramEntity>
+
+    @Query("SELECT * FROM programs WHERE stop > :from AND start < :to AND channelId IN (:ids) ORDER BY channelId, start")
+    suspend fun range(ids: List<String>, from: Long, to: Long): List<ProgramEntity>
+
     @Query("SELECT * FROM programs WHERE channelId = :channelId AND stop > :now ORDER BY start LIMIT 2")
     suspend fun nowNext(channelId: String, now: Long): List<ProgramEntity>
 
     @Query("SELECT * FROM programs WHERE stop > :from AND start < :to ORDER BY channelId, start")
     fun observeRange(from: Long, to: Long): Flow<List<ProgramEntity>>
+
+    @Query("SELECT DISTINCT channelId FROM programs")
+    suspend fun channelIds(): List<String>
 
     @Query("SELECT DISTINCT channelId FROM programs")
     fun observeChannelsWithPrograms(): Flow<List<String>>

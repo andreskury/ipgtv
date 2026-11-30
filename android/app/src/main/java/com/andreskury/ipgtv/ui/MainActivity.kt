@@ -69,12 +69,32 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { IpgtvTheme { App(vm) } }
+        handleIntent(intent)
         lifecycleScope.launch {
             graph.remote.collect { cmd ->
                 when (cmd) {
                     is RemoteCommand.Play -> vm.playById(cmd.channelId)
+                    is RemoteCommand.Step -> if (vm.playerOpen) vm.player.channelStep(cmd.delta)
+                    RemoteCommand.Previous -> if (vm.playerOpen) vm.player.previousChannel()
+                    RemoteCommand.Stop -> if (vm.playerOpen) vm.closePlayer()
+                    is RemoteCommand.Source -> if (vm.playerOpen) vm.player.playSource(cmd.index)
+                    is RemoteCommand.Subtitles -> if (vm.playerOpen) vm.player.selectSubtitles(cmd.index?.let { vm.player.state.value.textTracks.getOrNull(it) })
+                    is RemoteCommand.Audio -> if (vm.playerOpen) vm.player.state.value.audioTracks.getOrNull(cmd.index)?.let { vm.player.selectAudio(it) }
+                    RemoteCommand.Refresh -> vm.refreshAll()
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    /** `adb shell am start -n com.andreskury.ipgtv/.ui.MainActivity --es action refresh` triggers a sync. */
+    private fun handleIntent(intent: android.content.Intent?) {
+        when (intent?.getStringExtra("action")) {
+            "refresh" -> vm.refreshAll()
         }
     }
 
