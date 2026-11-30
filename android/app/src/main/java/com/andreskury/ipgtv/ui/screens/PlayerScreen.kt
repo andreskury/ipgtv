@@ -1,0 +1,314 @@
+package com.andreskury.ipgtv.ui.screens
+
+import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import androidx.tv.material3.Border
+import androidx.tv.material3.Button
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import com.andreskury.ipgtv.data.Channel
+import com.andreskury.ipgtv.data.db.ProgramEntity
+import com.andreskury.ipgtv.player.PlayStatus
+import com.andreskury.ipgtv.ui.MainViewModel
+import com.andreskury.ipgtv.ui.components.ChannelLogo
+import com.andreskury.ipgtv.ui.components.Chip
+import com.andreskury.ipgtv.ui.components.HealthDot
+import com.andreskury.ipgtv.ui.components.ProgramProgress
+import com.andreskury.ipgtv.ui.components.flagOf
+import com.andreskury.ipgtv.ui.components.formatTime
+import com.andreskury.ipgtv.ui.theme.Palette
+import com.andreskury.ipgtv.ui.theme.color
+import com.andreskury.ipgtv.ui.theme.label
+import kotlinx.coroutines.delay
+
+private enum class Overlay { NONE, INFO, ACTIONS, LIST }
+
+@OptIn(UnstableApi::class)
+@Composable
+fun PlayerScreen(vm: MainViewModel) {
+    val st by vm.player.state.collectAsState()
+    val catalog by vm.catalog.collectAsState()
+    val ch = st.channel?.let { catalog.all[it.id] ?: it }
+    var overlay by remember { mutableStateOf(Overlay.INFO) }
+    var infoTick by remember { mutableIntStateOf(0) }
+    var digits by remember { mutableStateOf("") }
+    val rootFocus = remember { FocusRequester() }
+    var nowNext by remember { mutableStateOf<List<ProgramEntity>>(emptyList()) }
+
+    // Show the info bar briefly on every channel change.
+    LaunchedEffect(st.channel?.id) {
+        st.channel?.id?.let { nowNext = vm.nowNext(it) }
+        if (overlay != Overlay.LIST) { overlay = Overlay.INFO; infoTick++ }
+    }
+    LaunchedEffect(infoTick, overlay) {
+        if (overlay == Overlay.INFO) { delay(5_000); if (overlay == Overlay.INFO) overlay = Overlay.NONE }
+    }
+    LaunchedEffect(overlay) { if (overlay == Overlay.NONE || overlay == Overlay.INFO) runCatching { rootFocus.requestFocus() } }
+    // Number entry: jump after a short pause.
+    LaunchedEffect(digits) {
+        if (digits.isEmpty()) return@LaunchedEffect
+        delay(1_800)
+        val n = digits.toIntOrNull()
+        digits = ""
+        catalog.lineup.getOrNull((n ?: 0) - 1)?.let { vm.play(it, catalog.lineup) }
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .focusRequester(rootFocus)
+            .onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val k = e.key
+                // Digits always work.
+                val digit = when (k) {
+                    Key.Zero, Key.NumPad0 -> 0; Key.One, Key.NumPad1 -> 1; Key.Two, Key.NumPad2 -> 2
+                    Key.Three, Key.NumPad3 -> 3; Key.Four, Key.NumPad4 -> 4; Key.Five, Key.NumPad5 -> 5
+                    Key.Six, Key.NumPad6 -> 6; Key.Seven, Key.NumPad7 -> 7; Key.Eight, Key.NumPad8 -> 8
+                    Key.Nine, Key.NumPad9 -> 9; else -> null
+                }
+                if (digit != null) { if (digits.length < 4) digits += digit; return@onPreviewKeyEvent true }
+                when (k) {
+                    Key.ChannelUp -> { vm.player.channelStep(1); true }
+                    Key.ChannelDown -> { vm.player.channelStep(-1); true }
+                    Key.LastChannel -> { vm.player.previousChannel(); true }
+                    Key.Back, Key.Escape -> {
+                        if (overlay == Overlay.ACTIONS || overlay == Overlay.LIST || overlay == Overlay.INFO) overlay = Overlay.NONE else vm.closePlayer()
+                        true
+                    }
+                    else -> if (overlay == Overlay.NONE || overlay == Overlay.INFO) when (k) {
+                        Key.DirectionUp -> { vm.player.channelStep(-1); true }
+                        Key.DirectionDown -> { vm.player.channelStep(1); true }
+                        Key.DirectionLeft -> { overlay = Overlay.LIST; true }
+                        Key.DirectionRight, Key.Info, Key.Menu -> { overlay = Overlay.INFO; infoTick++; true }
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { overlay = Overlay.ACTIONS; true }
+                        else -> false
+                    } else false
+                }
+            }
+            .focusable(),
+    ) {
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    useController = false
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    setShutterBackgroundColor(android.graphics.Color.BLACK)
+                    setKeepContentOnPlayerReset(false)
+                    player = vm.player.player
+                    isFocusable = false
+                    keepScreenOn = true
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        if (st.status == PlayStatus.LOADING || st.status == PlayStatus.BUFFERING) {
+            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                ch?.let { ChannelLogo(it, Modifier.size(width = 200.dp, height = 110.dp)) }
+                Spacer(Modifier.height(12.dp))
+                Text(if (st.status == PlayStatus.BUFFERING) "Buffering…" else "Tuning…", color = Palette.text, fontSize = 18.sp)
+                st.message?.let { Text(it, color = Palette.muted, fontSize = 13.sp) }
+            }
+        }
+
+        if (st.status == PlayStatus.FAILED) {
+            Column(
+                Modifier.align(Alignment.Center).background(Palette.surface.copy(alpha = 0.92f), RoundedCornerShape(20.dp)).padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("Can't play this channel", fontSize = 22.sp, color = Palette.text, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(6.dp))
+                Text(st.message ?: "", color = Palette.muted, fontSize = 14.sp)
+                Spacer(Modifier.height(6.dp))
+                Text("▲▼ change channel · OK for options", color = Palette.muted, fontSize = 12.sp)
+            }
+        }
+
+        if (digits.isNotEmpty()) {
+            Text(
+                digits, fontSize = 64.sp, fontWeight = FontWeight.Bold, color = Palette.text,
+                modifier = Modifier.align(Alignment.TopEnd).padding(40.dp)
+                    .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(16.dp)).padding(horizontal = 24.dp, vertical = 8.dp),
+            )
+        }
+
+        AnimatedVisibility(
+            visible = ch != null && (overlay == Overlay.INFO || overlay == Overlay.ACTIONS),
+            enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            ch?.let { InfoBar(it, st.streamIndex, st.resolution, nowNext, overlay == Overlay.ACTIONS, vm) { overlay = Overlay.NONE } }
+        }
+
+        AnimatedVisibility(
+            visible = overlay == Overlay.LIST,
+            enter = slideInHorizontally { -it } + fadeIn(), exit = slideOutHorizontally { -it } + fadeOut(),
+        ) {
+            ChannelListPanel(vm.player.zapList.ifEmpty { catalog.lineup }, ch?.id, vm) { overlay = Overlay.NONE }
+        }
+    }
+}
+
+@Composable
+private fun InfoBar(
+    ch: Channel,
+    streamIndex: Int,
+    resolution: String?,
+    nowNext: List<ProgramEntity>,
+    actions: Boolean,
+    vm: MainViewModel,
+    close: () -> Unit,
+) {
+    val now = nowNext.firstOrNull { it.start <= System.currentTimeMillis() }
+    val next = nowNext.firstOrNull { it != now }
+    val firstAction = remember { FocusRequester() }
+    LaunchedEffect(actions) { if (actions) runCatching { firstAction.requestFocus() } }
+
+    Column(
+        Modifier.fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f), Color.Black.copy(alpha = 0.95f))))
+            .padding(start = 56.dp, end = 56.dp, top = 80.dp, bottom = 36.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(width = 150.dp, height = 84.dp).background(Palette.surface.copy(alpha = 0.8f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                ChannelLogo(ch, Modifier.fillMaxSize().padding(14.dp))
+            }
+            Spacer(Modifier.width(24.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (ch.number > 0) { Text("${ch.number}", fontSize = 22.sp, color = Palette.secondary, fontWeight = FontWeight.Bold); Spacer(Modifier.width(12.dp)) }
+                    Text(ch.name, fontSize = 28.sp, color = Palette.text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.width(14.dp))
+                    Chip(ch.health.label(), ch.health.color())
+                    Spacer(Modifier.width(8.dp))
+                    resolution?.let { Chip(it) }
+                    Spacer(Modifier.width(8.dp))
+                    if (ch.streams.size > 1) Chip("Source ${streamIndex + 1}/${ch.streams.size}")
+                    Spacer(Modifier.width(8.dp))
+                    ch.country?.let { Chip("${flagOf(it)} $it") }
+                }
+                Spacer(Modifier.height(8.dp))
+                if (now != null) {
+                    Text("${formatTime(now.start)} – ${formatTime(now.stop)}   ${now.title}", fontSize = 18.sp, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(6.dp))
+                    ProgramProgress(now, Modifier.width(560.dp))
+                    next?.let { Spacer(Modifier.height(6.dp)); Text("Next  ${formatTime(it.start)}  ${it.title}", fontSize = 14.sp, color = Palette.muted, maxLines = 1) }
+                } else {
+                    Text("No guide information", fontSize = 15.sp, color = Palette.muted)
+                }
+            }
+        }
+        if (actions) {
+            Spacer(Modifier.height(20.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = { vm.toggleFavorite(ch.id) }, modifier = Modifier.focusRequester(firstAction)) {
+                    Text(if (ch.favorite) "♥ Remove favorite" else "♡ Add favorite")
+                }
+                if (ch.streams.size > 1) Button(onClick = { vm.player.nextSource() }) { Text("Next source") }
+                Button(onClick = { vm.player.retry() }) { Text("Retry") }
+                Button(onClick = { vm.player.previousChannel(); close() }) { Text("Previous channel") }
+                Button(onClick = { vm.hide(ch.id); vm.player.channelStep(1); close() }) { Text("Hide channel") }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("◀ ▶ choose · OK select · Back to close", fontSize = 12.sp, color = Palette.muted)
+        }
+    }
+}
+
+@Composable
+private fun ChannelListPanel(list: List<Channel>, currentId: String?, vm: MainViewModel, close: () -> Unit) {
+    val start = list.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 3).coerceAtLeast(0))
+    val fr = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(50); runCatching { fr.requestFocus() } }
+    val now by vm.nowPrograms.collectAsState()
+
+    Box(
+        Modifier.fillMaxHeight().width(460.dp)
+            .background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.95f), Color.Black.copy(alpha = 0.75f), Color.Transparent))),
+    ) {
+        LazyColumn(state = state, contentPadding = PaddingValues(start = 32.dp, end = 40.dp, top = 40.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            itemsIndexed(list, key = { _, c -> c.id }) { i, c ->
+                Surface(
+                    onClick = { vm.play(c, list); close() },
+                    onLongClick = { vm.toggleFavorite(c.id) },
+                    modifier = Modifier.fillMaxWidth().height(60.dp).then(if (i == start) Modifier.focusRequester(fr) else Modifier),
+                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
+                    scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
+                    colors = ClickableSurfaceDefaults.colors(
+                        containerColor = if (c.id == currentId) Palette.primary.copy(alpha = 0.25f) else Color.Transparent,
+                        focusedContainerColor = Palette.surfaceHi,
+                    ),
+                    border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Palette.primary))),
+                ) {
+                    Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${c.number.takeIf { it > 0 } ?: i + 1}", fontSize = 12.sp, color = Palette.muted, modifier = Modifier.width(34.dp))
+                        ChannelLogo(c, Modifier.size(width = 54.dp, height = 34.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(c.name, fontSize = 15.sp, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            now[c.id]?.let { Text(it.title, fontSize = 12.sp, color = Palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        }
+                        HealthDot(c.health, 8)
+                    }
+                }
+            }
+        }
+    }
+}

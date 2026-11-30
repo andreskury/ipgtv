@@ -1,0 +1,14 @@
+{
+  "health": {
+    "workers": 64,
+    "timeoutSeconds": 10,
+    "followVariant": true
+  },
+  "epg": {
+    "countries": ["AR", "UY", "CL", "ES", "MX", "US", "GB"],
+    "preferLangs": ["es", "en"],
+    "maxChannels": 900,
+    "extraChannels": [],
+    "onlyHealthy": true
+  }
+}

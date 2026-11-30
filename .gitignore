@@ -1,0 +1,16 @@
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/.kotlin/
+*.iml
+*.jks
+*.keystore
+# Pipeline output
+public/
+epg/
+epg-out/
+__pycache__/
+.DS_Store

@@ -1,0 +1,103 @@
+package com.andreskury.ipgtv.ui
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.andreskury.ipgtv.IpgtvApp
+import com.andreskury.ipgtv.data.Channel
+import com.andreskury.ipgtv.data.FilterMode
+import com.andreskury.ipgtv.data.db.ProgramEntity
+import com.andreskury.ipgtv.graph
+import com.andreskury.ipgtv.player.PlayerController
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+enum class Tab(val title: String) { HOME("Home"), GUIDE("Guide"), SEARCH("Search"), SETTINGS("Settings") }
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainViewModel(app: Application) : AndroidViewModel(app) {
+    val g = app.graph
+    val repo = g.repo
+    val catalog = repo.catalog
+    val settings = g.settings.state
+    val syncStatus = g.sync.status
+    val meta = repo.meta
+    val player = PlayerController(app, g)
+
+    var tab by mutableStateOf(Tab.HOME)
+    var playerOpen by mutableStateOf(false)
+        private set
+    /** Card to focus when we come back from the player. */
+    var restoreFocusId by mutableStateOf<String?>(null)
+    var probeProgress by mutableStateOf<Pair<Int, Int>?>(null)
+        private set
+
+    private val minuteTicker = flow { while (true) { emit(System.currentTimeMillis()); delay(60_000) } }
+
+    /** channelId → programme on air right now. */
+    val nowPrograms: StateFlow<Map<String, ProgramEntity>> = minuteTicker
+        .flatMapLatest { now -> g.db.programs().observeNow(now) }
+        .map { list -> list.associateBy { it.channelId } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    val channelsWithGuide: StateFlow<Set<String>> = g.db.programs().observeChannelsWithPrograms()
+        .map { it.toSet() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    fun programsFor(channelId: String): Flow<List<ProgramEntity>> {
+        val now = System.currentTimeMillis()
+        return g.db.programs().observeForChannel(channelId, now - 2 * 3_600_000L, now + 2 * 86_400_000L)
+    }
+
+    suspend fun nowNext(channelId: String): List<ProgramEntity> = g.db.programs().nowNext(channelId, System.currentTimeMillis())
+
+    fun play(channel: Channel, list: List<Channel> = catalog.value.lineup) {
+        player.play(channel, list)
+        playerOpen = true
+    }
+
+    fun playById(id: String) {
+        catalog.value.all[id]?.let { play(it) }
+    }
+
+    fun closePlayer() {
+        restoreFocusId = player.state.value.channel?.id
+        player.stop()
+        playerOpen = false
+    }
+
+    fun toggleFavorite(id: String) = viewModelScope.launch { repo.toggleFavorite(id) }
+    fun hide(id: String) = viewModelScope.launch { repo.setHidden(id, true) }
+
+    fun refreshAll() = viewModelScope.launch { g.sync.syncAll() }
+    fun refreshGuide() = viewModelScope.launch { g.sync.syncGuide() }
+
+    fun probeAll() = viewModelScope.launch {
+        probeProgress = 0 to 1
+        g.sync.probe(all = true) { d, t -> probeProgress = d to t }
+        probeProgress = null
+    }
+
+    fun cycleFilter() = g.settings.update {
+        it.copy(filterMode = FilterMode.entries[(it.filterMode.ordinal + 1) % FilterMode.entries.size])
+    }
+
+    fun toggleNsfw() = g.settings.update { it.copy(showNsfw = !it.showNsfw) }
+
+    fun scheduleProbe() = IpgtvApp.probeNow(getApplication())
+
+    override fun onCleared() {
+        player.release()
+    }
+}

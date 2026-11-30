@@ -1,0 +1,118 @@
+package com.andreskury.ipgtv
+
+import android.app.Application
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.disk.directory
+import coil3.memory.MemoryCache
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.crossfade
+import com.andreskury.ipgtv.companion.CompanionServer
+import com.andreskury.ipgtv.data.CatalogMetaStore
+import com.andreskury.ipgtv.data.Repository
+import com.andreskury.ipgtv.data.SettingsStore
+import com.andreskury.ipgtv.data.db.AppDatabase
+import com.andreskury.ipgtv.data.sync.SyncManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
+
+/** Remote commands coming from the phone companion. */
+sealed interface RemoteCommand {
+    data class Play(val channelId: String) : RemoteCommand
+}
+
+class AppGraph(context: Context) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val http: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .followSslRedirects(true)
+        .build()
+    val db = AppDatabase.create(context)
+    val settings = SettingsStore(context)
+    val repo = Repository(db, settings, scope)
+    val sync = SyncManager(db, repo, settings, http)
+    val remote = MutableSharedFlow<RemoteCommand>(extraBufferCapacity = 8)
+    val nowPlaying = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    val companion = CompanionServer(context, this)
+}
+
+class IpgtvApp : Application(), SingletonImageLoader.Factory {
+    lateinit var graph: AppGraph
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        CatalogMetaStore.init(filesDir)
+        graph = AppGraph(this)
+        graph.companion.start()
+        schedule(this)
+        graph.scope.launch {
+            val s = graph.settings.value
+            val stale = System.currentTimeMillis() - s.lastChannelSync > 12 * 3_600_000L
+            if (stale || graph.db.catalog().channelCount() == 0) graph.sync.syncAll()
+        }
+    }
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { graph.http })) }
+            .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.2).build() }
+            .diskCache { DiskCache.Builder().directory(cacheDir.resolve("logos")).maxSizeBytes(80L * 1024 * 1024).build() }
+            .crossfade(true)
+            .build()
+
+    companion object {
+        fun schedule(context: Context) {
+            val wm = WorkManager.getInstance(context)
+            val net = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+            wm.enqueueUniquePeriodicWork(
+                "sync", ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<SyncWorker>(12, TimeUnit.HOURS).setConstraints(net).build(),
+            )
+            wm.enqueueUniquePeriodicWork(
+                "probe", ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<ProbeWorker>(6, TimeUnit.HOURS).setConstraints(net)
+                    .setInitialDelay(20, TimeUnit.MINUTES).build(),
+            )
+        }
+
+        fun probeNow(context: Context) {
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "probe-now", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<ProbeWorker>().build(),
+            )
+        }
+    }
+}
+
+val Context.graph: AppGraph get() = (applicationContext as IpgtvApp).graph
+
+class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result = if (applicationContext.graph.sync.syncAll()) Result.success() else Result.retry()
+}
+
+class ProbeWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val g = applicationContext.graph
+        if (!g.repo.loaded.value) g.repo.reload()
+        g.sync.probe()
+        return Result.success()
+    }
+}

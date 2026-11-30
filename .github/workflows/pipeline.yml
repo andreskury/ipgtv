@@ -1,0 +1,91 @@
+name: Data pipeline
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # daily, 03:17 Argentina time
+  workflow_dispatch:
+    inputs:
+      skip_epg:
+        description: "Skip the EPG grab (faster)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ["pipeline/**", ".github/workflows/pipeline.yml"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Resolve Pages URL
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Build channels + health
+        run: python3 pipeline/build.py --out public --previous-url "${{ steps.pages.outputs.base_url }}"
+
+      - name: Restore last guide (fallback if grab fails)
+        if: ${{ !inputs.skip_epg }}
+        continue-on-error: true
+        run: curl -fsSL -o public/guide.xml.gz "${{ steps.pages.outputs.base_url }}/guide.xml.gz"
+
+      - uses: actions/setup-node@v4
+        if: ${{ !inputs.skip_epg }}
+        with:
+          node-version: "22"
+
+      - name: Grab EPG (iptv-org/epg)
+        if: ${{ !inputs.skip_epg }}
+        continue-on-error: true
+        timeout-minutes: 180
+        run: |
+          git clone --depth 1 -b master https://github.com/iptv-org/epg.git epg
+          cd epg
+          npm install --no-audit --no-fund
+          npm run grab --- --channels=../public/epg.channels.xml --output=../epg-out/guide.xml --days=2 --maxConnections=10 --timeout=20000 --gzip
+          ls -la ../epg-out
+          if [ -s ../epg-out/guide.xml.gz ]; then cp ../epg-out/guide.xml.gz ../public/guide.xml.gz; fi
+
+      - name: Status page
+        run: |
+          cat > public/index.html <<EOF
+          <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+          <title>ipgtv data</title>
+          <body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 16px">
+          <h1>ipgtv data</h1>
+          <pre>$(cat public/meta.json)</pre>
+          <ul><li><a href="channels.json">channels.json</a></li><li><a href="guide.xml.gz">guide.xml.gz</a></li>
+          <li><a href="health.json">health.json</a></li><li><a href="epg.channels.xml">epg.channels.xml</a></li></ul>
+          EOF
+          touch public/.nojekyll
+          ls -la public
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

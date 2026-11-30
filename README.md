@@ -1,0 +1,155 @@
+# ipgtv
+
+Personal IPTV player for **Chromecast with Google TV**: free channels from
+[iptv-org](https://github.com/iptv-org/iptv), a TV guide, a "known working" filter,
+manual and automatic favorites, and a phone companion page. Runs entirely on free tiers
+(GitHub Actions and GitHub Pages).
+
+```
+GitHub Actions (daily)                     Chromecast (Android TV app)
+├─ iptv-org API → channels.json   ──Pages──▶ catalog + server health
+├─ HTTP check of every stream                 + local play/probe results → health
+└─ iptv-org/epg grabber → guide.xml.gz ─────▶ guide (Room DB)
+                                              Ktor server :8765 ◀── phone browser (same Wi-Fi)
+```
+
+## Repo layout
+
+| Path | What |
+|---|---|
+| `pipeline/build.py` | Merges the iptv-org API, health-checks streams, writes the EPG channel list. Standard-library Python only. |
+| `pipeline/config.json` | Health-check concurrency and the EPG scope (countries, channel cap, preferred languages). |
+| `.github/workflows/pipeline.yml` | Daily job (03:17 ART). Builds the data and publishes it to GitHub Pages. |
+| `.github/workflows/android.yml` | Builds a debug APK on every push under `android/`. |
+| `android/` | Kotlin + Jetpack Compose for TV + Media3/ExoPlayer + Room + WorkManager + Ktor. |
+| `android/app/src/main/assets/companion/index.html` | The phone companion page, served by the TV. |
+
+## Setup
+
+### 1. Publish the data (once)
+
+1. Push this repo to GitHub as `andreskury/ipgtv`. **It must be public**: GitHub Pages on
+   private repos needs a paid plan. Nothing secret is in here.
+2. Go to **Settings → Pages → Source** and choose **GitHub Actions**.
+3. Go to **Actions → Data pipeline → Run workflow**. The first run takes about 10 minutes
+   for channels and health, plus up to about 1–2 hours for the EPG grab.
+4. Check `https://andreskury.github.io/ipgtv/`. It shows `meta.json` and links to the files.
+
+Until the data is published, the app falls back to the raw `iptv-org/iptv` playlist.
+That gives channels, but no health data and no guide.
+
+If you use a different repo name or host, change `DEFAULT_PIPELINE_URL` in
+`android/app/build.gradle.kts`, or set the URL from the companion page.
+
+### 2. Install on the Chromecast
+
+1. On the Chromecast, go to **Settings → System → About** and click **Android TV OS build**
+   7 times to enable developer mode.
+2. Go to **Settings → System → Developer options** and turn on **USB debugging**.
+3. Find the TV's IP under **Settings → Network & Internet → (your Wi-Fi)**.
+4. Install from this repo:
+   ```sh
+   adb connect <tv-ip>:5555        # accept the prompt on the TV
+   cd android
+   ./gradlew installRelease        # minified build, signed with your local debug key
+   ```
+   Updates install the same way. Both build types use `~/.android/debug.keystore`,
+   so keep that file. If you lose it, uninstall first.
+
+## Using it
+
+**Home**
+- Rows: Favorites, "For you right now" (auto favorites), Recently watched, home country,
+  "Verified on this TV", then one row per category.
+- **Long-press OK** toggles a favorite.
+
+**Player**
+- **▲/▼** or **CH+/CH−**: zap through the current list.
+- **◀**: channel list with what's on now.
+- **▶**: info bar.
+- **OK**: actions (favorite, next source, retry, previous channel, hide).
+- **Number keys**: jump to a channel number.
+- **Back**: close.
+
+**Guide**: channel list on the left, schedule for the focused channel on the right.
+
+**Search**: on-screen keyboard. Toggle searching all channels or only your filtered lineup.
+
+**Settings**: companion QR code and PIN, refresh, "check every stream from this TV",
+filter mode, adult content toggle.
+
+### Channel numbers
+
+Favorites come first, in the order you set on the phone. Then every other visible channel:
+home country first, then by health, then by name.
+
+### Health ("known working")
+
+Each stream gets one of four states, using the strongest evidence available:
+
+1. **Working**: it played, or passed a probe, on *this TV* in the last 3 days.
+2. **Not working**: it failed repeatedly on this TV recently, or failed the server check
+   3 days in a row.
+3. **Likely working**: it passed the daily GitHub Actions check (run from US datacenters).
+4. **Unverified**: no data yet, or blocked from the US. Many Argentine streams geo-block
+   foreign IPs but work at home.
+
+The TV probes favorites, auto favorites, recent channels and home-country channels every
+6 hours. **Settings → Check every stream** probes the whole lineup.
+
+Filter modes: *Working only* / *Hide broken* (default) / *Show everything*.
+
+### Auto favorites
+
+Watch time from the last 60 days. Recent viewing counts more (half-life of 14 days), and
+channels you usually watch within ±2 hours of the current time get a boost. Channels need
+at least 2 minutes of total viewing to qualify.
+
+### Phone companion
+
+Open **Settings** on the TV and scan the QR code. Your phone must be on the same Wi-Fi.
+The page lets you:
+- reorder favorites
+- search and send a channel to the TV
+- hide and unhide channels
+- add M3U or XMLTV sources
+- set the home country and country/language filters
+- change the pipeline URL
+- trigger a refresh or stream check
+
+Every API call needs the PIN shown on the TV. The server only runs while the app process
+is alive.
+
+## Customizing the EPG scope
+
+Edit `pipeline/config.json`:
+
+```json
+"epg": {
+  "countries": ["AR", "UY", "CL", "ES", "MX", "US", "GB"],
+  "maxChannels": 900,
+  "extraChannels": ["CNNInternational.us"]
+}
+```
+
+More channels make the grab take longer. The job has a 3-hour EPG budget. You can also add
+any XMLTV URL from the companion page; the app matches it by channel id, or by display
+name when the ids don't match.
+
+## Local development
+
+```sh
+# data
+SSL_CERT_FILE=/etc/ssl/cert.pem python3 pipeline/build.py --out public --limit 300
+python3 -m http.server -d public 8000      # point the app at http://<mac-ip>:8000/
+
+# app (Android Studio's bundled JDK works)
+cd android && ./gradlew assembleDebug
+```
+
+## Notes
+
+- For personal use. iptv-org only lists publicly available streams. Respect each
+  broadcaster's terms.
+- Free-tier limits: public repos get unlimited Actions minutes. Pages: 1 GB site, about
+  100 GB/month bandwidth. `channels.json` is about 6 MB (about 1 MB gzipped).
