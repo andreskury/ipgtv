@@ -67,10 +67,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .map { list -> list.groupBy { it.channelId } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
-    val channelsWithGuide: StateFlow<Set<String>> = g.db.programs().observeChannelsWithPrograms()
-        .map { it.toSet() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
-
     fun programsFor(channelId: String): Flow<List<ProgramEntity>> {
         val now = System.currentTimeMillis()
         return g.db.programs().observeForChannel(channelId, now - 2 * 3_600_000L, now + 2 * 86_400_000L)

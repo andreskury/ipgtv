@@ -77,10 +77,10 @@ private fun floorSlot(t: Long) = t - t % SLOT
 @Composable
 fun GuideScreen(vm: MainViewModel) {
     val catalog by vm.catalog.collectAsState()
-    val withGuide by vm.channelsWithGuide.collectAsState()
     val meta by vm.meta.collectAsState()
 
-    val guideChannels = remember(catalog, withGuide) { catalog.lineup.filter { it.id in withGuide } }
+    // Every channel gets a row; ones without guide data just show an empty row.
+    val guideChannels = catalog.lineup
     val filters = remember(guideChannels, meta) {
         val cats = guideChannels.flatMap { it.categories }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(10)
         buildList {
@@ -101,7 +101,7 @@ fun GuideScreen(vm: MainViewModel) {
     var focused by remember { mutableStateOf<Pair<Channel, ProgramEntity?>?>(null) }
 
     if (guideChannels.isEmpty()) {
-        Empty("No guide data yet", "The guide loads from the daily data job. Add XMLTV sources from your phone (Settings → companion) or wait for the next refresh.")
+        Empty("No channels yet", "Channels load from the daily data job. Wait for the next refresh or check your sources from your phone (Settings → companion).")
         return
     }
 
@@ -186,7 +186,7 @@ fun GuideGrid(
                 }
             }
             if (channels.isEmpty()) {
-                Text("No channels with guide data in this filter.", color = Palette.muted, modifier = Modifier.padding(top = 24.dp))
+                Text("No channels in this filter.", color = Palette.muted, modifier = Modifier.padding(top = 24.dp))
             }
             LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(channels, key = { it.id }) { ch ->
@@ -202,7 +202,7 @@ fun GuideGrid(
                             val target = list.firstOrNull { it.start <= now && it.stop > now } ?: list.firstOrNull()
                             if (list.isEmpty()) {
                                 Cell(
-                                    title = "No information", time = null, live = false, past = false,
+                                    title = "", time = null, live = false, past = false,
                                     modifier = Modifier.fillMaxSize().focusRequester(rowFocus),
                                     onFocus = { onFocus(ch to null) },
                                     onClick = { onPick(ch) },

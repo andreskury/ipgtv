@@ -270,10 +270,8 @@ fun PlayerScreen(vm: MainViewModel) {
 @Composable
 private fun PlayerGuide(vm: MainViewModel, currentId: String?, close: () -> Unit) {
     val catalog by vm.catalog.collectAsState()
-    val withGuide by vm.channelsWithGuide.collectAsState()
-    val channels = remember(catalog, withGuide) {
-        val zap = vm.player.zapList.ifEmpty { catalog.lineup }.filter { it.id in withGuide }
-        zap.ifEmpty { catalog.lineup.filter { it.id in withGuide } }.map { catalog.all[it.id] ?: it }
+    val channels = remember(catalog) {
+        vm.player.zapList.ifEmpty { catalog.lineup }.map { catalog.all[it.id] ?: it }
     }
     var focused by remember { mutableStateOf<Pair<Channel, ProgramEntity?>?>(null) }
     var focusId by remember { mutableStateOf(currentId?.takeIf { id -> channels.any { it.id == id } } ?: channels.firstOrNull()?.id) }
@@ -287,7 +285,7 @@ private fun PlayerGuide(vm: MainViewModel, currentId: String?, close: () -> Unit
             .focusGroup(),
     ) {
         if (channels.isEmpty()) {
-            Text("No guide data yet", color = Palette.muted, fontSize = 16.sp)
+            Text("No channels", color = Palette.muted, fontSize = 16.sp)
             return@Column
         }
         GuideDetails(focused, Modifier.fillMaxWidth().height(84.dp))

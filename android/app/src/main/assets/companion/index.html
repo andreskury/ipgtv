@@ -503,7 +503,7 @@ async function loadGuide(more = false) {
     guide.rows.push(...g.rows); guide.offset += g.rows.length;
     remember(g.rows.map(r => r.channel));
     $('#guideFilters').innerHTML = g.filters.map(([k, l]) => `<button class="chip ${k === guide.filter ? 'on' : ''}" onclick="setGuideFilter('${esc(k)}')">${esc(l)}</button>`).join('');
-    $('#guideStatus').textContent = g.total ? `${guide.rows.length} of ${g.total} channels with guide data · tap a show` : 'No guide data in this filter.';
+    $('#guideStatus').textContent = g.total ? `${guide.rows.length} of ${g.total} channels · tap a show` : 'No channels in this filter.';
     $('#guideMore').hidden = guide.rows.length >= g.total;
     renderGuide();
   } catch (e) { if (e.message !== 'pin') $('#guideStatus').textContent = 'Can’t load the guide. Is the TV app open?'; }
@@ -523,7 +523,7 @@ function renderGuide() {
       return `<div class="tl-p ${cls}" style="left:${l}px;width:${w}px" onclick="openProgram(${ri},${pi})"><b>${esc(p.title)}</b><small>${hhmm(p.start)}</small></div>`;
     }).join('');
     return `<div class="tl-row"><div class="tl-ch" onclick="openProgram(${ri},-1)">${logo(c)}<div class="sub">${c.number ? c.number + ' · ' : ''}${esc(c.name)}</div></div>
-      <div class="tl-progs" style="width:${width}px">${progs || '<div class="tl-p" style="left:0;right:0"><small>No information</small></div>'}</div></div>`;
+      <div class="tl-progs" style="width:${width}px">${progs}</div></div>`;
   }).join('');
   const nowLine = now >= guide.from && now <= guide.to ? `<div class="tl-now" style="left:${CH_W + x(now)}px"></div>` : '';
   $('#tlInner').style.width = (CH_W + width) + 'px';

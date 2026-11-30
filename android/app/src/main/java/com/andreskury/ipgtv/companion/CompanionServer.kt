@@ -248,8 +248,8 @@ class CompanionServer(private val context: Context, private val g: AppGraph) {
 
     private suspend fun guide(filter: String, offset: Int, limit: Int, hours: Int): GuideDto {
         val c = g.repo.catalog.value
-        val withGuide = g.db.programs().channelIds().toHashSet()
-        val base = c.lineup.filter { it.id in withGuide }
+        // Every channel gets a row; ones without guide data come back with no programmes.
+        val base = c.lineup
         val list = when {
             filter == "fav" -> base.filter { it.favorite }.ifEmpty { base }
             filter.startsWith("cat:") -> base.filter { filter.removePrefix("cat:") in it.categories }
