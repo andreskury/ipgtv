@@ -143,6 +143,9 @@ interface ProgramDao {
     @Query("SELECT * FROM programs WHERE stop > :from AND start < :to ORDER BY channelId, start")
     fun observeRange(from: Long, to: Long): Flow<List<ProgramEntity>>
 
+    @Query("SELECT DISTINCT channelId FROM programs")
+    fun observeChannelsWithPrograms(): Flow<List<String>>
+
     @Query("SELECT COUNT(*) FROM programs")
     suspend fun count(): Int
 

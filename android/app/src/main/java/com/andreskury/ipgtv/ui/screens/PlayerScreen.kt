@@ -270,8 +270,11 @@ fun PlayerScreen(vm: MainViewModel) {
 @Composable
 private fun PlayerGuide(vm: MainViewModel, currentId: String?, close: () -> Unit) {
     val catalog by vm.catalog.collectAsState()
-    val channels = remember(catalog) {
+    val settings by vm.settings.collectAsState()
+    val withGuide by vm.channelsWithGuide.collectAsState()
+    val channels = remember(catalog, withGuide, settings.guideHideEmpty) {
         vm.player.zapList.ifEmpty { catalog.lineup }.map { catalog.all[it.id] ?: it }
+            .filter { !settings.guideHideEmpty || it.id in withGuide || it.id == currentId }
     }
     var focused by remember { mutableStateOf<Pair<Channel, ProgramEntity?>?>(null) }
     var focusId by remember { mutableStateOf(currentId?.takeIf { id -> channels.any { it.id == id } } ?: channels.firstOrNull()?.id) }
@@ -288,7 +291,8 @@ private fun PlayerGuide(vm: MainViewModel, currentId: String?, close: () -> Unit
             Text("No channels", color = Palette.muted, fontSize = 16.sp)
             return@Column
         }
-        GuideDetails(focused, Modifier.fillMaxWidth().height(84.dp))
+        GuideDetails(focused, Modifier.fillMaxWidth().height(84.dp),
+            reminded = focused?.second?.let { p -> settings.reminders.any { it.channelId == p.channelId && it.start == p.start } } == true)
         GuideGrid(
             vm = vm,
             channels = channels,

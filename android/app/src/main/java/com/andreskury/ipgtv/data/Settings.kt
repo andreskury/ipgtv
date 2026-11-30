@@ -11,6 +11,10 @@ import kotlinx.serialization.json.Json
 @Serializable
 enum class FilterMode { WORKING_ONLY, HIDE_DEAD, ALL }
 
+/** A guide programme the user asked to be reminded about. Keyed by channel + start. */
+@Serializable
+data class Reminder(val channelId: String, val start: Long, val stop: Long, val title: String)
+
 @Serializable
 data class AppSettings(
     val pipelineUrl: String = BuildConfig.DEFAULT_PIPELINE_URL,
@@ -36,6 +40,9 @@ data class AppSettings(
     val subtitleLanguage: String? = null,
     /** ISO language of the last chosen audio track; preferred on every channel. */
     val audioLanguage: String? = null,
+    val reminders: List<Reminder> = emptyList(),
+    /** Guide: hide channels that have no programme data. */
+    val guideHideEmpty: Boolean = false,
     /** Bumped when defaults change in a way existing installs should pick up. */
     val version: Int = 1,
 ) {

@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.andreskury.ipgtv.IpgtvApp
 import com.andreskury.ipgtv.data.Channel
 import com.andreskury.ipgtv.data.FilterMode
+import com.andreskury.ipgtv.data.Reminder
 import com.andreskury.ipgtv.data.db.ProgramEntity
 import com.andreskury.ipgtv.graph
 import com.andreskury.ipgtv.player.PlayerController
@@ -22,6 +23,9 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/** How far ahead the grid guide loads and lets you scroll. */
+const val GUIDE_AHEAD_H = 36
 
 enum class Tab(val title: String) { HOME("Home"), BROWSE("Browse"), GUIDE("Guide"), SEARCH("Search"), SETTINGS("Settings") }
 
@@ -57,15 +61,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .map { list -> list.associateBy { it.channelId } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
-    /** channelId → programmes from 1 h ago to 12 h ahead, for the grid guide. Refreshes every 15 min. */
+    /** channelId → programmes from 1 h ago to [GUIDE_AHEAD_H] ahead, for the grid guide. Refreshes every 15 min. */
     val guidePrograms: StateFlow<Map<String, List<ProgramEntity>>> = minuteTicker
         .map { it / (15 * 60_000L) }
         .flatMapLatest {
             val now = System.currentTimeMillis()
-            g.db.programs().observeRange(now - 3_600_000L, now + 12 * 3_600_000L)
+            g.db.programs().observeRange(now - 3_600_000L, now + GUIDE_AHEAD_H * 3_600_000L)
         }
         .map { list -> list.groupBy { it.channelId } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    val channelsWithGuide: StateFlow<Set<String>> = g.db.programs().observeChannelsWithPrograms()
+        .map { it.toSet() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    fun toggleGuideHideEmpty() = g.settings.update { it.copy(guideHideEmpty = !it.guideHideEmpty) }
+
+    /** Sets or clears a reminder for a programme that hasn't started; drops reminders that are over. */
+    fun toggleReminder(p: ProgramEntity) = g.settings.update { s ->
+        val now = System.currentTimeMillis()
+        val kept = s.reminders.filter { it.stop > now }
+        val exists = kept.any { it.channelId == p.channelId && it.start == p.start }
+        s.copy(reminders = if (exists) kept.filterNot { it.channelId == p.channelId && it.start == p.start } else kept + Reminder(p.channelId, p.start, p.stop, p.title))
+    }
+
+    fun clearReminder(r: Reminder) = g.settings.update { s -> s.copy(reminders = s.reminders - r) }
 
     fun programsFor(channelId: String): Flow<List<ProgramEntity>> {
         val now = System.currentTimeMillis()

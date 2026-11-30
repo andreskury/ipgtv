@@ -130,10 +130,56 @@ private fun App(vm: MainViewModel) {
         }
         if (vm.playerOpen) PlayerScreen(vm)
     }
+    ReminderWatcher(vm)
     BackHandler(enabled = !vm.playerOpen && vm.browseKey != null) { vm.closeBrowse() }
     BackHandler(enabled = !vm.playerOpen && vm.browseKey == null && vm.tab != Tab.HOME) { vm.tab = Tab.HOME }
     BackHandler(enabled = !vm.playerOpen && vm.browseKey == null && vm.tab == Tab.HOME) { confirmExit = true }
     if (confirmExit) ExitDialog(onStay = { confirmExit = false }, onExit = { activity?.finish() })
+}
+
+/**
+ * Pops up when a programme with a reminder is about to start (from a minute before until it ends,
+ * so opening the app late still shows it). Only while the app is open: Google TV doesn't show
+ * notifications from apps, and starting an activity from the background isn't allowed.
+ */
+@Composable
+private fun ReminderWatcher(vm: MainViewModel) {
+    var due by remember { mutableStateOf<com.andreskury.ipgtv.data.Reminder?>(null) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            if (due == null) {
+                val now = System.currentTimeMillis()
+                val r = vm.settings.value.reminders.filter { it.start - 60_000 <= now && it.stop > now }.minByOrNull { it.start }
+                if (r != null) {
+                    vm.clearReminder(r)
+                    // Already watching that channel: nothing to remind.
+                    if (!(vm.playerOpen && vm.player.state.value.channel?.id == r.channelId)) due = r
+                }
+            }
+            delay(15_000)
+        }
+    }
+    val r = due ?: return
+    val ch = vm.catalog.collectAsState().value.all[r.channelId]
+    if (ch == null) { due = null; return }
+    val watch = remember { FocusRequester() }
+    LaunchedEffect(r) { delay(80); runCatching { watch.requestFocus() } }
+    Dialog(onDismissRequest = { due = null }) {
+        Column(
+            Modifier.background(Palette.surface, RoundedCornerShape(24.dp)).padding(horizontal = 40.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(if (r.start > System.currentTimeMillis()) "Starting soon" else "On now", fontSize = 14.sp, color = Palette.secondary)
+            Spacer(Modifier.height(6.dp))
+            Text(r.title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = Palette.text)
+            Text(ch.name, fontSize = 16.sp, color = Palette.muted)
+            Spacer(Modifier.height(24.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Button(onClick = { due = null; vm.play(ch) }, modifier = Modifier.focusRequester(watch)) { Text("Watch") }
+                Button(onClick = { due = null }) { Text("Dismiss") }
+            }
+        }
+    }
 }
 
 @Composable
