@@ -380,3 +380,159 @@
     at api (http://localhost:8765/?pin=858859:251:19)
     at refresh (http://localhost:8765/?pin=858859:342:48)
     at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  580385ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  581128ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  581128ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  584390ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  587128ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  587128ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  588393ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  592398ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  593127ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  593127ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  596404ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  599128ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  599128ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  600408ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  604413ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  605127ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  605127ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  608418ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  611127ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  611127ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  612421ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  616423ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  617124ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  617124ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  620430ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  623128ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  623128ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  624433ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  628439ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  629125ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  629125ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  632445ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  635126ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  635126ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  636448ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  640452ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  641125ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  641125ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  644455ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  647125ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  647125ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  648459ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  652461ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  653124ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  653124ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  656464ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  659129ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  659129ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  660469ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  664474ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  665124ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  665124ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  668477ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  671125ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  671125ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  672481ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  676484ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  677124ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  677124ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  680487ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  683128ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  683128ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  684490ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  688492ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  689125ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  689125ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  692495ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  695125ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  695125ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  696498ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  700500ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  701124ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  701124ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  704503ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  707127ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  707127ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  708506ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  712509ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  713125ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  713125ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  716512ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0
+[  719124ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/state:0
+[  719125ms] [WARNING] TypeError: Failed to fetch
+    at api (http://localhost:8765/?pin=858859:251:19)
+    at refresh (http://localhost:8765/?pin=858859:342:48)
+    at http://localhost:8765/?pin=858859:554:64 @ http://localhost:8765/?pin=858859:341
+[  720515ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8765/api/now:0

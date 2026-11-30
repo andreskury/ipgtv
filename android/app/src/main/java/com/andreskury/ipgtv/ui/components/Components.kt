@@ -56,10 +56,14 @@ import java.util.Locale
 private val timeFmt = SimpleDateFormat("HH:mm", Locale.getDefault())
 fun formatTime(ms: Long): String = timeFmt.format(Date(ms))
 
+/** iptv-org country codes that differ from the ISO codes flag emoji are built from. */
+private val FLAG_ALIASES = mapOf("UK" to "GB")
+
 fun flagOf(country: String?): String {
-    if (country == null || country.length != 2) return ""
+    val code = country?.uppercase()?.let { FLAG_ALIASES[it] ?: it } ?: return ""
+    if (code.length != 2 || code.any { it !in 'A'..'Z' }) return ""
     val base = 0x1F1E6 - 'A'.code
-    return String(Character.toChars(base + country[0].uppercaseChar().code)) + String(Character.toChars(base + country[1].uppercaseChar().code))
+    return String(Character.toChars(base + code[0].code)) + String(Character.toChars(base + code[1].code))
 }
 
 @Composable
