@@ -28,6 +28,7 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
@@ -127,6 +128,9 @@ class CompanionServer(private val context: Context, private val g: AppGraph) {
                 })
                 routing {
                     get("/") { call.respondText(page(), ContentType.Text.Html) }
+                    get("/apple-touch-icon.png") {
+                        call.respondBytes(context.assets.open("companion/apple-touch-icon.png").use { it.readBytes() }, ContentType.Image.PNG)
+                    }
                     get("/api/state") { call.respond(state()) }
                     get("/api/channels") {
                         val q = call.request.queryParameters["q"].orEmpty()
