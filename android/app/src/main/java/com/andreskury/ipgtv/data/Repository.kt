@@ -176,6 +176,11 @@ class Repository(
         db.stats().upsert(s.copy(lastFailure = System.currentTimeMillis(), consecutiveFailures = s.consecutiveFailures + 1, lastError = error.take(200)))
     }
 
+    suspend fun recordPlayedHeight(url: String, height: Int) {
+        val s = db.stats().get(url) ?: StreamStat(url)
+        if (s.lastHeight != height) db.stats().upsert(s.copy(lastHeight = height))
+    }
+
     suspend fun recordProbe(url: String, ok: Boolean) {
         val s = db.stats().get(url) ?: StreamStat(url)
         db.stats().upsert(s.copy(lastProbe = System.currentTimeMillis(), probeOk = ok))

@@ -96,7 +96,10 @@ class SyncManager(
             for (c in bundle.channels) {
                 channels[c.id] = ChannelEntity(c.id, c.name, c.country, c.cats.joinToString(","), c.langs.joinToString(","), c.logo, c.nsfw, c.epg, origin)
                 streams[c.id] = c.streams.mapIndexed { i, st ->
-                    StreamEntity(c.id, st.url, st.ref, st.ua, st.q, st.labels.joinToString(","), st.st, st.lastOk?.times(1000), st.fails, i)
+                    StreamEntity(
+                        c.id, st.url, st.ref, st.ua, st.q, st.labels.joinToString(","), st.st, st.lastOk?.times(1000), st.fails, i,
+                        languages = st.langs.joinToString(","), title = st.title, height = st.h,
+                    )
                 }.toMutableList()
             }
         } else {
@@ -143,7 +146,7 @@ class SyncManager(
             val list = streams.getOrPut(id) { mutableListOf() }
             if (list.none { it.url == e.url }) {
                 val labels = Regex("""\[([^\]]+)]""").findAll(e.name).map { it.groupValues[1] }.joinToString(",")
-                list += StreamEntity(id, e.url, e.referrer, e.userAgent, M3uParser.qualityOf(e.name), labels, "unchecked", null, 0, list.size)
+                list += StreamEntity(id, e.url, e.referrer, e.userAgent, M3uParser.qualityOf(e.name), labels, "unchecked", null, 0, list.size, title = e.name)
             }
         }
     }

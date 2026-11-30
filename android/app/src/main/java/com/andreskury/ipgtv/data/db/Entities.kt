@@ -1,5 +1,6 @@
 package com.andreskury.ipgtv.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -38,6 +39,12 @@ data class StreamEntity(
     val serverLastOk: Long?,
     val serverFails: Int,
     val position: Int,
+    /** Comma separated ISO 639-3 audio languages of this feed (from iptv-org). */
+    @ColumnInfo(defaultValue = "") val languages: String = "",
+    /** Source title from the playlist, e.g. "Comedy Central (720p) [Geo-blocked]". */
+    val title: String? = null,
+    /** Best video height advertised by the stream (server check), e.g. 1080. */
+    val height: Int? = null,
 )
 
 /** What this TV (from this home network) has learned about a stream. Survives catalog refreshes. */
@@ -51,6 +58,8 @@ data class StreamStat(
     val lastStartMs: Long? = null,
     val lastProbe: Long? = null,
     val probeOk: Boolean? = null,
+    /** Video height actually seen when this TV played the stream. */
+    val lastHeight: Int? = null,
 )
 
 @Entity(tableName = "favorites")

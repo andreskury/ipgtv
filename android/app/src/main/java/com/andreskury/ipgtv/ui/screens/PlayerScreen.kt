@@ -62,6 +62,9 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.andreskury.ipgtv.data.Channel
+import com.andreskury.ipgtv.player.PlayerState
+import com.andreskury.ipgtv.data.qualityLabel
+import com.andreskury.ipgtv.data.languageName
 import com.andreskury.ipgtv.data.db.ProgramEntity
 import com.andreskury.ipgtv.player.PlayStatus
 import com.andreskury.ipgtv.ui.MainViewModel
@@ -76,7 +79,9 @@ import com.andreskury.ipgtv.ui.theme.color
 import com.andreskury.ipgtv.ui.theme.label
 import kotlinx.coroutines.delay
 
-private enum class Overlay { NONE, INFO, ACTIONS, LIST }
+private enum class Overlay { NONE, INFO, ACTIONS, LIST, SOURCES, AUDIO, SUBS }
+
+private data class PickOption(val label: String, val detail: String?, val selected: Boolean, val onClick: () -> Unit)
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -130,6 +135,8 @@ fun PlayerScreen(vm: MainViewModel) {
                 // Keep focus inside the player: the screens underneath are still composed.
                 if (overlay == Overlay.ACTIONS && (k == Key.DirectionUp || k == Key.DirectionDown)) return@onPreviewKeyEvent true
                 if (overlay == Overlay.LIST && k == Key.DirectionRight) { overlay = Overlay.NONE; return@onPreviewKeyEvent true }
+                val picker = overlay == Overlay.SOURCES || overlay == Overlay.AUDIO || overlay == Overlay.SUBS
+                if (picker && (k == Key.DirectionLeft || k == Key.DirectionRight)) return@onPreviewKeyEvent true
                 // Digits always work.
                 val digit = when (k) {
                     Key.Zero, Key.NumPad0 -> 0; Key.One, Key.NumPad1 -> 1; Key.Two, Key.NumPad2 -> 2
@@ -203,7 +210,7 @@ fun PlayerScreen(vm: MainViewModel) {
             enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            ch?.let { InfoBar(it, st.streamIndex, st.resolution, nowNext, overlay == Overlay.ACTIONS, vm, openList = { overlay = Overlay.LIST }) { overlay = Overlay.NONE } }
+            ch?.let { InfoBar(it, st, nowNext, overlay == Overlay.ACTIONS, vm, open = { o -> overlay = o }) { overlay = Overlay.NONE } }
         }
 
         AnimatedVisibility(
@@ -212,20 +219,89 @@ fun PlayerScreen(vm: MainViewModel) {
         ) {
             ChannelListPanel(vm.player.zapList.ifEmpty { catalog.lineup }, ch?.id, vm) { overlay = Overlay.NONE }
         }
+
+        val pick: Pair<String, List<PickOption>>? = when (overlay) {
+            Overlay.SOURCES -> ch?.let { c ->
+                "Sources" to c.streams.mapIndexed { i, sv ->
+                    val head = listOfNotNull("Source ${i + 1}", qualityLabel(sv.height), sv.languages.mapNotNull { languageName(it) }.joinToString("/").ifBlank { null })
+                    val detail = listOfNotNull(
+                        sv.health.label(), if (sv.qualityVerified) "quality seen on this TV" else null,
+                        sv.labels.joinToString(", ").ifBlank { null },
+                    ).joinToString(" · ")
+                    PickOption(head.joinToString(" · "), detail, i == st.streamIndex) { vm.player.playSource(i); overlay = Overlay.NONE }
+                }
+            }
+            Overlay.AUDIO -> "Audio" to st.audioTracks.map { t -> PickOption(t.label, null, t.selected) { vm.player.selectAudio(t); overlay = Overlay.NONE } }
+            Overlay.SUBS -> "Subtitles" to (
+                listOf(PickOption("Off", null, !st.subtitlesOn) { vm.player.selectSubtitles(null); overlay = Overlay.NONE }) +
+                    st.textTracks.map { t -> PickOption(t.label, null, st.subtitlesOn && t.selected) { vm.player.selectSubtitles(t); overlay = Overlay.NONE } }
+                )
+            else -> null
+        }
+        AnimatedVisibility(
+            visible = pick != null,
+            enter = slideInHorizontally { it } + fadeIn(), exit = slideOutHorizontally { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.CenterEnd),
+        ) {
+            pick?.let { (title, options) -> PickerPanel(title, options) }
+        }
+    }
+}
+
+@Composable
+private fun PickerPanel(title: String, options: List<PickOption>) {
+    val fr = remember(title) { FocusRequester() }
+    val sel = options.indexOfFirst { it.selected }.coerceAtLeast(0)
+    LaunchedEffect(title) { delay(60); runCatching { fr.requestFocus() } }
+    Column(
+        Modifier.fillMaxHeight().width(480.dp)
+            .background(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f), Color.Black.copy(alpha = 0.95f))))
+            .padding(start = 48.dp, end = 40.dp, top = 48.dp, bottom = 32.dp),
+    ) {
+        Text(title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = Palette.text)
+        Spacer(Modifier.height(16.dp))
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+            itemsIndexed(options) { i, o ->
+                Surface(
+                    onClick = o.onClick,
+                    modifier = Modifier.fillMaxWidth().then(if (i == sel) Modifier.focusRequester(fr) else Modifier),
+                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
+                    scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
+                    colors = ClickableSurfaceDefaults.colors(
+                        containerColor = if (o.selected) Palette.primary.copy(alpha = 0.25f) else Color.Transparent,
+                        focusedContainerColor = Palette.surfaceHi,
+                    ),
+                    border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Palette.primary))),
+                ) {
+                    Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (o.selected) "●" else "○", color = if (o.selected) Palette.secondary else Palette.muted, fontSize = 14.sp)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(o.label, fontSize = 16.sp, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            o.detail?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp, color = Palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun InfoBar(
     ch: Channel,
-    streamIndex: Int,
-    resolution: String?,
+    st: PlayerState,
     nowNext: List<ProgramEntity>,
     actions: Boolean,
     vm: MainViewModel,
-    openList: () -> Unit,
+    open: (Overlay) -> Unit,
     close: () -> Unit,
 ) {
+    val streamIndex = st.streamIndex
+    val resolution = st.resolution
+    val curStream = ch.streams.getOrNull(streamIndex)
+    val audioNow = st.audioTracks.firstOrNull { it.selected && it.language != null }?.label
+        ?: curStream?.languages?.mapNotNull { languageName(it) }?.joinToString("/")?.ifBlank { null }
     val now = nowNext.firstOrNull { it.start <= System.currentTimeMillis() }
     val next = nowNext.firstOrNull { it != now }
     val firstAction = remember { FocusRequester() }
@@ -252,6 +328,8 @@ private fun InfoBar(
                     Spacer(Modifier.width(8.dp))
                     if (ch.streams.size > 1) Chip("Source ${streamIndex + 1}/${ch.streams.size}")
                     Spacer(Modifier.width(8.dp))
+                    audioNow?.let { Chip("🔊 $it"); Spacer(Modifier.width(8.dp)) }
+                    if (st.textTracks.isNotEmpty()) { Chip(if (st.subtitlesOn) "CC on" else "CC", if (st.subtitlesOn) Palette.secondary else Palette.muted); Spacer(Modifier.width(8.dp)) }
                     ch.country?.let { Chip("${flagOf(it)} $it") }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -268,8 +346,10 @@ private fun InfoBar(
         if (actions) {
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = openList, modifier = Modifier.focusRequester(firstAction)) { Text("Channel list") }
-                if (ch.streams.size > 1) Button(onClick = { vm.player.nextSource() }) { Text("Next source") }
+                Button(onClick = { open(Overlay.LIST) }, modifier = Modifier.focusRequester(firstAction)) { Text("Channel list") }
+                if (ch.streams.size > 1) Button(onClick = { open(Overlay.SOURCES) }) { Text("Sources (${ch.streams.size})") }
+                if (st.audioTracks.size > 1) Button(onClick = { open(Overlay.AUDIO) }) { Text("Audio (${st.audioTracks.size})") }
+                if (st.textTracks.isNotEmpty()) Button(onClick = { open(Overlay.SUBS) }) { Text(if (st.subtitlesOn) "Subtitles: on" else "Subtitles: off") }
                 Button(onClick = { vm.player.retry() }) { Text("Retry") }
                 Button(onClick = { vm.player.previousChannel(); close() }) { Text("Previous channel") }
                 Button(onClick = { vm.toggleFavorite(ch.id) }) {

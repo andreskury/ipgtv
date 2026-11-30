@@ -15,6 +15,41 @@ data class Stream(
     val health: Health,
 ) {
     val url get() = entity.url
+
+    /** Best known height: seen on this TV > advertised by the stream > playlist label. */
+    val height: Int? get() = stat?.lastHeight ?: entity.height ?: entity.quality?.let { Regex("(\\d{3,4})p").find(it)?.groupValues?.get(1)?.toIntOrNull() }
+    val qualityVerified: Boolean get() = stat?.lastHeight != null
+    val languages: List<String> get() = entity.languages.split(',').filter { it.isNotBlank() }
+    val labels: List<String> get() = entity.labels.split(',').filter { it.isNotBlank() }
+}
+
+fun qualityLabel(h: Int?): String? = when {
+    h == null -> null
+    h >= 2000 -> "4K"
+    h >= 1000 -> "1080p"
+    h >= 700 -> "720p"
+    h >= 520 -> "576p"
+    else -> "${h}p"
+}
+
+private val LANG_NAMES = mapOf(
+    "eng" to "English", "spa" to "Spanish", "por" to "Portuguese", "fra" to "French", "deu" to "German",
+    "ita" to "Italian", "ara" to "Arabic", "rus" to "Russian", "zho" to "Chinese", "cmn" to "Mandarin",
+    "yue" to "Cantonese", "hin" to "Hindi", "jpn" to "Japanese", "kor" to "Korean", "tur" to "Turkish",
+    "nld" to "Dutch", "pol" to "Polish", "ukr" to "Ukrainian", "fas" to "Persian", "heb" to "Hebrew",
+    "ell" to "Greek", "ron" to "Romanian", "hun" to "Hungarian", "ces" to "Czech", "swe" to "Swedish",
+    "vie" to "Vietnamese", "tha" to "Thai", "ind" to "Indonesian", "msa" to "Malay", "tgl" to "Tagalog",
+    "cat" to "Catalan", "glg" to "Galician", "eus" to "Basque", "srp" to "Serbian", "hrv" to "Croatian",
+    "bul" to "Bulgarian", "urd" to "Urdu", "ben" to "Bengali", "tam" to "Tamil", "aze" to "Azerbaijani",
+)
+
+/** "spa" / "es" / "es-419" → "Spanish". */
+fun languageName(code: String?): String? {
+    if (code.isNullOrBlank() || code == "und" || code == "mul") return null
+    val c = code.lowercase()
+    LANG_NAMES[c]?.let { return it }
+    val name = java.util.Locale.forLanguageTag(c).getDisplayLanguage(java.util.Locale.ENGLISH)
+    return name.takeIf { it.isNotBlank() && !it.equals(c, true) } ?: code
 }
 
 data class Channel(
@@ -33,7 +68,10 @@ data class Channel(
     /** Position in the lineup (1-based). 0 when not in the lineup. */
     val number: Int = 0,
 ) {
-    val bestQuality: String? get() = streams.firstOrNull()?.entity?.quality
+    /** Best quality among streams that aren't known broken. */
+    val bestQuality: String? get() = qualityLabel(streams.filter { it.health != Health.DEAD }.mapNotNull { it.height }.maxOrNull())
+    /** All audio languages offered across sources. */
+    val streamLanguages: List<String> get() = streams.flatMap { it.languages }.distinct()
 }
 
 object HealthRules {
@@ -59,7 +97,8 @@ object HealthRules {
 
     fun build(c: ChannelEntity, streams: List<StreamEntity>, stats: Map<String, StreamStat>, now: Long, fav: Boolean, hidden: Boolean): Channel {
         val ss = streams.map { Stream(it, stats[it.url], stream(it, stats[it.url], now)) }
-            .sortedWith(compareBy<Stream> { it.health.ordinal }.thenBy { it.entity.position })
+            // Best health first; among equals, highest quality; then playlist order.
+            .sortedWith(compareBy<Stream> { it.health.ordinal }.thenByDescending { it.height ?: 0 }.thenBy { it.entity.position })
         return Channel(
             id = c.id,
             name = c.name,

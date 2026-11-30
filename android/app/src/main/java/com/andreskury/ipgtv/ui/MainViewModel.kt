@@ -57,6 +57,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .map { list -> list.associateBy { it.channelId } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
+    /** channelId → programmes from 1 h ago to 12 h ahead, for the grid guide. Refreshes every 15 min. */
+    val guidePrograms: StateFlow<Map<String, List<ProgramEntity>>> = minuteTicker
+        .map { it / (15 * 60_000L) }
+        .flatMapLatest {
+            val now = System.currentTimeMillis()
+            g.db.programs().observeRange(now - 3_600_000L, now + 12 * 3_600_000L)
+        }
+        .map { list -> list.groupBy { it.channelId } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
     val channelsWithGuide: StateFlow<Set<String>> = g.db.programs().observeChannelsWithPrograms()
         .map { it.toSet() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())

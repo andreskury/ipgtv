@@ -136,6 +136,15 @@ fun ChannelCard(
                         modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
                     )
                 }
+                channel.bestQuality?.let { q ->
+                    Text(
+                        q, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+                        color = if (q == "1080p" || q == "4K") Palette.secondary else Palette.muted,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
+                            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                    )
+                }
             }
         }
         Spacer(Modifier.height(8.dp))

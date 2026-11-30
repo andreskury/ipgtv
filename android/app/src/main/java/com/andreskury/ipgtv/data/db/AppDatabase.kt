@@ -10,6 +10,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -129,6 +131,9 @@ interface ProgramDao {
     @Query("SELECT * FROM programs WHERE channelId = :channelId AND stop > :now ORDER BY start LIMIT 2")
     suspend fun nowNext(channelId: String, now: Long): List<ProgramEntity>
 
+    @Query("SELECT * FROM programs WHERE stop > :from AND start < :to ORDER BY channelId, start")
+    fun observeRange(from: Long, to: Long): Flow<List<ProgramEntity>>
+
     @Query("SELECT DISTINCT channelId FROM programs")
     fun observeChannelsWithPrograms(): Flow<List<String>>
 
@@ -153,7 +158,7 @@ interface ProgramDao {
         ChannelEntity::class, StreamEntity::class, StreamStat::class, FavoriteEntity::class,
         HiddenEntity::class, WatchEvent::class, ProgramEntity::class, SourceEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -163,8 +168,19 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun programs(): ProgramDao
 
     companion object {
+        /** v2: stream languages/title/height, playback height. Keeps favorites and history. */
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE streams ADD COLUMN languages TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE streams ADD COLUMN title TEXT")
+                db.execSQL("ALTER TABLE streams ADD COLUMN height INTEGER")
+                db.execSQL("ALTER TABLE stream_stats ADD COLUMN lastHeight INTEGER")
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "ipgtv.db")
+                .addMigrations(MIGRATION_1_2)
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
     }

@@ -30,6 +30,12 @@ data class AppSettings(
     val lastProbe: Long = 0,
     val lastChannelId: String? = null,
     val catalogOrigin: String = "",
+    /** Subtitles/captions shown when a stream has them. Off by default. */
+    val subtitlesEnabled: Boolean = false,
+    /** ISO language of the last chosen subtitle track. */
+    val subtitleLanguage: String? = null,
+    /** ISO language of the last chosen audio track; preferred on every channel. */
+    val audioLanguage: String? = null,
     /** Bumped when defaults change in a way existing installs should pick up. */
     val version: Int = 1,
 ) {

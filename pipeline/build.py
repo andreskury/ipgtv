@@ -104,6 +104,7 @@ def merge(api: dict) -> list[dict]:
     for l in api["logos"]:
         logos.setdefault(l["channel"], []).append(l)
     has_guide = {g["channel"] for g in api["guides"] if g.get("channel")}
+    feed_langs = {(f["channel"], f["id"]): f.get("languages", []) for f in api["feeds"]}
 
     out: dict[str, dict] = {}
     for s in api["streams"]:
@@ -150,8 +151,13 @@ def merge(api: dict) -> list[dict]:
             out[key] = entry
         if any(x["url"] == s["url"] for x in entry["streams"]):
             continue
+        langs = feed_langs.get((cid, s.get("feed")), []) if cid else []
+        if not langs and cid:
+            langs = entry["langs"]
         entry["streams"].append({
             "url": s["url"],
+            "title": s.get("title"),
+            "langs": langs,
             "feed": s.get("feed"),
             "ref": s.get("referrer"),
             "ua": s.get("user_agent"),
@@ -184,18 +190,26 @@ def classify_body(ctype: str, body: bytes) -> str | None:
     return None
 
 
-def check_stream(stream: dict, timeout: int, follow_variant: bool) -> str:
+RES_RE = re.compile(r"RESOLUTION=(\d+)x(\d+)")
+
+
+def check_stream(stream: dict, timeout: int, follow_variant: bool) -> tuple[str, int | None]:
+    """Returns (status, best advertised video height or None)."""
     headers = {"User-Agent": stream.get("ua") or DEFAULT_UA, "Accept": "*/*"}
     if stream.get("ref"):
         headers["Referer"] = stream["ref"]
     url = stream["url"]
     if not url.startswith(("http://", "https://")):
-        return "unchecked"
+        return "unchecked", None
+    height = None
     try:
         status, ctype, body, final = _get(url, headers, timeout)
         kind = classify_body(ctype, body)
         if kind is None:
-            return "error"
+            return "error", None
+        if kind == "hls":
+            heights = [int(h) for _, h in RES_RE.findall(body.decode("utf-8", "replace"))]
+            height = max(heights) if heights else None
         if kind == "hls" and follow_variant:
             text = body.decode("utf-8", "replace")
             if "#EXT-X-STREAM-INF" in text:
@@ -204,25 +218,25 @@ def check_stream(stream: dict, timeout: int, follow_variant: bool) -> str:
                     if line.startswith("#EXT-X-STREAM-INF"):
                         nxt = next((x.strip() for x in lines[i + 1:] if x.strip() and not x.startswith("#")), None)
                         if not nxt:
-                            return "error"
+                            return "error", height
                         vurl = urllib.parse.urljoin(final, nxt)
                         _, vct, vbody, _ = _get(vurl, headers, timeout, 32768)
                         if classify_body(vct, vbody) != "hls":
-                            return "error"
+                            return "error", height
                         break
             elif "#EXTINF" not in text and "#EXT-X-TARGETDURATION" not in text:
-                return "error"
-        return "ok"
+                return "error", height
+        return "ok", height
     except urllib.error.HTTPError as e:
         if e.code in (401, 403, 451):
-            return "blocked"
-        return "error"
+            return "blocked", None
+        return "error", None
     except (TimeoutError, OSError) as e:
         if "timed out" in str(e).lower():
-            return "timeout"
-        return "error"
+            return "timeout", None
+        return "error", None
     except Exception:
-        return "error"
+        return "error", None
 
 
 def run_health(channels: list[dict], prev: dict, cfg: dict, limit: int | None) -> dict:
@@ -237,11 +251,11 @@ def run_health(channels: list[dict], prev: dict, cfg: dict, limit: int | None) -
         futs = {ex.submit(check_stream, s, cfg["timeoutSeconds"], cfg["followVariant"]): s for s in streams}
         for f in cf.as_completed(futs):
             s = futs[f]
-            st = f.result()
+            st, height = f.result()
             p = prev.get(s["url"], {})
             last_ok = now if st == "ok" else p.get("lastOk")
             fails = 0 if st == "ok" else (p.get("fails", 0) + 1)
-            health[s["url"]] = {"st": st, "lastOk": last_ok, "fails": fails, "t": now}
+            health[s["url"]] = {"st": st, "lastOk": last_ok, "fails": fails, "t": now, "h": height or p.get("h")}
             done += 1
             if done % 1000 == 0:
                 log(f"health {done}/{len(streams)} ({time.time() - t0:.0f}s)")
@@ -344,6 +358,7 @@ def main():
             s["st"] = h["st"] if h else "unchecked"
             s["lastOk"] = h.get("lastOk") if h else None
             s["fails"] = h.get("fails", 0) if h else 0
+            s["h"] = h.get("h") if h else None
         rank = {"ok": 0, "unchecked": 1, "blocked": 2, "timeout": 3, "error": 4}
         c["streams"].sort(key=lambda s: (rank.get(s["st"], 5), -(s["lastOk"] or 0)))
 

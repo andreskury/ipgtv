@@ -72,12 +72,25 @@ sidebar grouped by country (home country first). A country page groups by catego
 - **▲/▼** or **CH+/CH−**: zap through the current list.
 - **◀**: channel list with what's on now.
 - **▶**: info bar.
-- **OK**: actions (channel list, next source, retry, previous channel, favorite, hide).
-  Opening the bar never triggers a button by itself.
+- **OK**: actions. Opening the bar never triggers a button by itself.
+  - **Sources (N)**: every stream for the channel with its quality, audio language and health.
+    Different sources often carry different languages.
+  - **Audio**: audio tracks inside the current stream, when there is more than one.
+    Your choice becomes the preferred language on every channel.
+  - **Subtitles**: captions or subtitles carried by the stream (US channels often have CC).
+    Off by default; the on/off choice and language are remembered.
+  - Also: channel list, retry, previous channel, favorite, hide.
 - **Number keys**: jump to a channel number.
 - **Back**: close.
 
-**Guide**: channel list on the left, schedule for the focused channel on the right.
+**Guide**: a time grid with channels down the left and time across the top (2.5 h visible,
+30-minute steps). ◀ ▶ move through time and scroll the window at its edge, ▲ ▼ change
+channel, OK watches. The filter row on top picks Favorites, All, or a category. The panel
+above the grid describes the highlighted programme. Only channels with guide data appear.
+
+**Quality**: cards and the Home banner show the best known quality: what this TV actually
+played, else the resolution the stream advertises (read by the daily check), else the
+playlist label. The Home banner also lists the audio languages available across sources.
 
 **Search**: on-screen keyboard. Toggle searching all channels or only your filtered lineup.
 

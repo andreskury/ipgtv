@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,26 +13,34 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
@@ -47,106 +56,229 @@ import com.andreskury.ipgtv.ui.components.HealthDot
 import com.andreskury.ipgtv.ui.components.ProgramProgress
 import com.andreskury.ipgtv.ui.components.formatTime
 import com.andreskury.ipgtv.ui.theme.Palette
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
-private val dayFmt = SimpleDateFormat("EEE d", Locale.getDefault())
+private const val SLOT = 30 * 60_000L          // grid step
+private const val VISIBLE_MIN = 150             // minutes visible at once
+private val ROW_H = 60.dp
+private val CHANNEL_COL = 230.dp
 
+private fun floorSlot(t: Long) = t - t % SLOT
+
+/**
+ * Classic TV grid: channels down the left, time across the top, one cell per programme.
+ * ◀ ▶ move through time (the window scrolls in 30-minute steps), ▲ ▼ move between channels,
+ * OK watches the channel. A filter row on top picks favorites / all / a category.
+ */
 @Composable
 fun GuideScreen(vm: MainViewModel) {
     val catalog by vm.catalog.collectAsState()
     val withGuide by vm.channelsWithGuide.collectAsState()
-    val now by vm.nowPrograms.collectAsState()
-    val channels = remember(catalog, withGuide) { catalog.lineup.filter { it.id in withGuide } }
-    var focused by remember { mutableStateOf<Channel?>(null) }
+    val programs by vm.guidePrograms.collectAsState()
+    val meta by vm.meta.collectAsState()
 
-    if (channels.isEmpty()) {
+    val guideChannels = remember(catalog, withGuide) { catalog.lineup.filter { it.id in withGuide } }
+    val filters = remember(guideChannels, meta) {
+        val cats = guideChannels.flatMap { it.categories }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(10)
+        buildList {
+            if (guideChannels.any { it.favorite }) add("fav" to "Favorites")
+            add("all" to "All")
+            cats.forEach { (id, _) -> add("cat:$id" to categoryName(meta, id)) }
+        }
+    }
+    var filter by remember { mutableStateOf(if (guideChannels.any { it.favorite }) "fav" else "all") }
+    val channels = remember(guideChannels, filter) {
+        when {
+            filter == "fav" -> guideChannels.filter { it.favorite }
+            filter.startsWith("cat:") -> guideChannels.filter { filter.removePrefix("cat:") in it.categories }
+            else -> guideChannels
+        }
+    }
+
+    val now = System.currentTimeMillis()
+    val minStart = floorSlot(now) - SLOT
+    var windowStart by remember { mutableLongStateOf(floorSlot(now)) }
+    val windowEnd = windowStart + VISIBLE_MIN * 60_000L
+    var focused by remember { mutableStateOf<Pair<Channel, ProgramEntity?>?>(null) }
+
+    if (guideChannels.isEmpty()) {
         Empty("No guide data yet", "The guide loads from the daily data job. Add XMLTV sources from your phone (Settings → companion) or wait for the next refresh.")
         return
     }
 
-    Row(Modifier.fillMaxSize().padding(start = 48.dp, end = 32.dp, top = 8.dp)) {
-        LazyColumn(
-            Modifier.width(420.dp).fillMaxHeight(),
-            contentPadding = PaddingValues(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(channels, key = { it.id }) { ch ->
-                val p = now[ch.id]
+    Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 32.dp)) {
+        // Filter chips
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+            items(filters, key = { it.first }) { (key, label) ->
+                val sel = key == filter
                 Surface(
-                    onClick = { vm.play(ch, channels) },
-                    onLongClick = { vm.toggleFavorite(ch.id) },
-                    modifier = Modifier.fillMaxWidth().height(72.dp).onFocusChanged { if (it.isFocused) focused = ch },
-                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
-                    scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
-                    colors = ClickableSurfaceDefaults.colors(containerColor = Palette.surface, focusedContainerColor = Palette.surfaceHi),
-                    border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Palette.primary))),
-                ) {
-                    Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${ch.number}", color = Palette.muted, fontSize = 12.sp, modifier = Modifier.width(36.dp))
-                        ChannelLogo(ch, Modifier.size(width = 64.dp, height = 40.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(ch.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Palette.text)
-                            Text(p?.title ?: "—", fontSize = 12.sp, color = Palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (p != null) { Spacer(Modifier.height(4.dp)); ProgramProgress(p, Modifier.fillMaxWidth()) }
+                    onClick = { filter = key },
+                    modifier = Modifier.onFocusChanged { if (it.isFocused) filter = key },
+                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
+                    colors = ClickableSurfaceDefaults.colors(
+                        containerColor = if (sel) Palette.primary.copy(alpha = 0.35f) else Palette.surface,
+                        focusedContainerColor = Palette.primary,
+                    ),
+                ) { Text(label, fontSize = 14.sp, color = Palette.text, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+            }
+        }
+
+        // Details of the focused programme
+        Details(focused, Modifier.fillMaxWidth().height(96.dp).padding(vertical = 8.dp))
+
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val gridWidth = maxWidth - CHANNEL_COL
+            val dpPerMin = gridWidth / VISIBLE_MIN
+            fun x(t: Long): Dp = dpPerMin * ((t - windowStart) / 60_000f)
+
+            Column(Modifier.fillMaxSize()) {
+                // Time ruler
+                Row(Modifier.fillMaxWidth().height(28.dp)) {
+                    Text(java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.getDefault()).format(java.util.Date(windowStart)), fontSize = 13.sp, color = Palette.muted, modifier = Modifier.width(CHANNEL_COL))
+                    Box(Modifier.width(gridWidth).fillMaxHeight().clipToBounds()) {
+                        var t = windowStart
+                        while (t < windowEnd) {
+                            Text(formatTime(t), fontSize = 13.sp, color = Palette.muted, modifier = Modifier.offset(x = x(t) + 6.dp))
+                            t += SLOT
                         }
-                        Spacer(Modifier.width(10.dp))
-                        HealthDot(ch.health)
+                        if (now in windowStart..windowEnd) {
+                            Box(Modifier.offset(x = x(now)).width(2.dp).fillMaxHeight().background(Palette.secondary))
+                        }
+                    }
+                }
+                if (channels.isEmpty()) {
+                    Text("No channels with guide data in this filter.", color = Palette.muted, modifier = Modifier.padding(top = 24.dp))
+                }
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(channels, key = { it.id }) { ch ->
+                        Row(Modifier.fillMaxWidth().height(ROW_H)) {
+                            ChannelHeader(ch, Modifier.width(CHANNEL_COL).fillMaxHeight())
+                            Box(Modifier.width(gridWidth).fillMaxHeight().clipToBounds()) {
+                                val list = programs[ch.id].orEmpty().filter { it.stop > windowStart && it.start < windowEnd }
+                                if (list.isEmpty()) {
+                                    Cell(
+                                        title = "No information", time = null, live = false, past = false,
+                                        modifier = Modifier.fillMaxSize(),
+                                        onFocus = { focused = ch to null },
+                                        onClick = { vm.play(ch, channels) },
+                                        onEdge = { dir -> if (dir > 0) windowStart += SLOT else if (windowStart > minStart) windowStart -= SLOT; true },
+                                    )
+                                }
+                                list.forEach { p ->
+                                    val start = maxOf(p.start, windowStart)
+                                    val end = minOf(p.stop, windowEnd)
+                                    val live = p.start <= now && p.stop > now
+                                    Cell(
+                                        title = p.title,
+                                        time = "${formatTime(p.start)}–${formatTime(p.stop)}",
+                                        live = live,
+                                        past = p.stop <= now,
+                                        modifier = Modifier.offset(x = x(start)).width((x(end) - x(start) - 3.dp).coerceAtLeast(8.dp)).fillMaxHeight(),
+                                        onFocus = { focused = ch to p },
+                                        onClick = { vm.play(ch, channels) },
+                                        onEdge = { dir ->
+                                            // Scroll time when moving past the visible window's edge.
+                                            when {
+                                                dir > 0 && p.stop >= windowEnd -> { windowStart += SLOT; true }
+                                                dir < 0 && p.start <= windowStart && windowStart > minStart -> { windowStart -= SLOT; true }
+                                                else -> false
+                                            }
+                                        },
+                                    )
+                                }
+                                if (now in windowStart..windowEnd) {
+                                    Box(Modifier.offset(x = x(now)).width(2.dp).fillMaxHeight().background(Palette.secondary.copy(alpha = 0.7f)))
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
-        Spacer(Modifier.width(28.dp))
-        Box(Modifier.weight(1f).fillMaxHeight()) {
-            (focused ?: channels.first()).let { Schedule(it, vm) }
-        }
     }
 }
 
 @Composable
-private fun Schedule(ch: Channel, vm: MainViewModel) {
-    val programs by remember(ch.id) { vm.programsFor(ch.id) }.collectAsState(initial = emptyList())
-    val listState = rememberLazyListState()
-    val nowMs = System.currentTimeMillis()
-    val currentIdx = programs.indexOfFirst { it.stop > nowMs }
-    LaunchedEffect(ch.id, currentIdx) { if (currentIdx > 0) listState.scrollToItem(currentIdx) }
-
-    Column(Modifier.fillMaxSize().padding(top = 12.dp)) {
-        Text(ch.name, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Palette.text)
-        Spacer(Modifier.height(12.dp))
-        LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 48.dp)) {
-            val rows = programs.mapIndexed { i, p ->
-                val day = dayFmt.format(Date(p.start))
-                p to day.takeIf { i == 0 || dayFmt.format(Date(programs[i - 1].start)) != it }
-            }
-            items(rows, key = { it.first.id }) { (p, header) ->
-                ProgramRow(p, live = p.start <= nowMs && p.stop > nowMs, dayHeader = header)
-            }
-        }
+private fun ChannelHeader(ch: Channel, modifier: Modifier) {
+    Row(modifier.padding(end = 8.dp).background(Palette.surface, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("${ch.number}", color = Palette.muted, fontSize = 11.sp, modifier = Modifier.width(34.dp))
+        ChannelLogo(ch, Modifier.size(width = 52.dp, height = 34.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(ch.name, fontSize = 13.sp, color = Palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        HealthDot(ch.health, 7)
     }
 }
 
 @Composable
-private fun ProgramRow(p: ProgramEntity, live: Boolean, dayHeader: String?) {
-    Column {
-        if (dayHeader != null) Text(dayHeader.uppercase(), fontSize = 11.sp, color = Palette.secondary, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                .background(if (live) Palette.primary.copy(alpha = 0.18f) else Palette.surface.copy(alpha = 0.6f))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-        ) {
-            Text("${formatTime(p.start)}", fontSize = 14.sp, color = if (live) Palette.secondary else Palette.muted, modifier = Modifier.width(64.dp))
-            Column(Modifier.weight(1f)) {
-                Text(p.title, fontSize = 15.sp, fontWeight = if (live) FontWeight.SemiBold else FontWeight.Normal, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val sub = listOfNotNull(p.subtitle, p.category).joinToString(" · ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 12.sp, color = Palette.muted, maxLines = 1)
-                if (live) {
-                    p.description?.let { Text(it, fontSize = 12.sp, color = Palette.muted, maxLines = 3, overflow = TextOverflow.Ellipsis) }
-                    Spacer(Modifier.height(6.dp)); ProgramProgress(p, Modifier.fillMaxWidth())
+private fun Cell(
+    title: String,
+    time: String?,
+    live: Boolean,
+    past: Boolean,
+    modifier: Modifier,
+    onFocus: () -> Unit,
+    onClick: () -> Unit,
+    /** dir = +1 right, -1 left; return true when the window scrolled (consumes the key). */
+    onEdge: (Int) -> Boolean,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .onFocusChanged { if (it.isFocused) onFocus() }
+            .onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (e.key) {
+                    Key.DirectionRight -> onEdge(1)
+                    Key.DirectionLeft -> onEdge(-1)
+                    else -> false
                 }
-            }
+            },
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = when {
+                live -> Palette.primary.copy(alpha = 0.22f)
+                past -> Palette.surface.copy(alpha = 0.5f)
+                else -> Palette.surface
+            },
+            focusedContainerColor = Palette.surfaceHi,
+        ),
+        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Palette.secondary))),
+    ) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.Center) {
+            Text(title, fontSize = 14.sp, color = if (past) Palette.muted else Palette.text, fontWeight = if (live) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            time?.let { Text(it, fontSize = 11.sp, color = Palette.muted, maxLines = 1) }
         }
+    }
+}
+
+@Composable
+private fun Details(sel: Pair<Channel, ProgramEntity?>?, modifier: Modifier) {
+    Column(modifier) {
+        if (sel == null) {
+            Text("Move down into the grid · ◀ ▶ time · ▲ ▼ channels · OK to watch", color = Palette.muted, fontSize = 14.sp)
+            return@Column
+        }
+        val (ch, p) = sel
+        val now = System.currentTimeMillis()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(p?.title ?: ch.name, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Spacer(Modifier.width(14.dp))
+            Text(
+                listOfNotNull(
+                    ch.name,
+                    p?.let { "${formatTime(it.start)}–${formatTime(it.stop)}" },
+                    p?.category,
+                    when {
+                        p == null -> null
+                        p.start <= now && p.stop > now -> "On now · OK to watch"
+                        p.start > now -> "Starts in ${(p.start - now) / 60_000} min"
+                        else -> "Ended"
+                    },
+                ).joinToString("  ·  "),
+                fontSize = 13.sp, color = Palette.secondary, maxLines = 1,
+            )
+        }
+        if (p != null && p.start <= now && p.stop > now) { Spacer(Modifier.height(4.dp)); ProgramProgress(p, Modifier.width(360.dp)) }
+        Text(p?.description ?: p?.subtitle ?: "", fontSize = 13.sp, color = Palette.muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }

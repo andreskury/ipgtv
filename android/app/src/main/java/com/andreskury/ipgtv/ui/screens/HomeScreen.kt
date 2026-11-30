@@ -160,7 +160,8 @@ private fun Hero(ch: Channel, nowProgram: ProgramEntity?, vm: MainViewModel) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Chip(c.health.label(), c.health.color())
                         c.country?.let { Chip("${flagOf(it)} $it") }
-                        c.bestQuality?.let { Chip(it) }
+                        c.bestQuality?.let { Chip(it, Palette.secondary) }
+                        c.streamLanguages.mapNotNull { com.andreskury.ipgtv.data.languageName(it) }.take(3).joinToString(" / ").ifBlank { null }?.let { Chip("🔊 $it") }
                         if (c.streams.size > 1) Chip("${c.streams.size} sources")
                         if (c.favorite) Chip("Favorite", Palette.primary)
                     }

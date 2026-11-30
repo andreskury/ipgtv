@@ -8,6 +8,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -17,6 +19,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
 import com.andreskury.ipgtv.AppGraph
 import com.andreskury.ipgtv.data.Channel
+import com.andreskury.ipgtv.data.languageName
 import com.andreskury.ipgtv.data.sync.StreamProber
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -27,6 +30,9 @@ import kotlinx.coroutines.launch
 
 enum class PlayStatus { IDLE, LOADING, PLAYING, BUFFERING, FAILED }
 
+/** One selectable audio or subtitle track inside the current stream. */
+data class TrackOption(val group: Int, val track: Int, val label: String, val language: String?, val selected: Boolean)
+
 data class PlayerState(
     val channel: Channel? = null,
     val streamIndex: Int = 0,
@@ -34,6 +40,9 @@ data class PlayerState(
     val message: String? = null,
     val resolution: String? = null,
     val previousChannelId: String? = null,
+    val audioTracks: List<TrackOption> = emptyList(),
+    val textTracks: List<TrackOption> = emptyList(),
+    val subtitlesOn: Boolean = false,
 )
 
 @OptIn(UnstableApi::class)
@@ -63,6 +72,8 @@ class PlayerController(context: Context, private val g: AppGraph) {
     private var watchChannelId: String? = null
     private var forcedHls = false
     private var reportedSuccess = false
+    private var reportedHeight = false
+    private var tracks: Tracks = Tracks.EMPTY
 
     init {
         player.addListener(object : Player.Listener {
@@ -77,9 +88,83 @@ class PlayerController(context: Context, private val g: AppGraph) {
             override fun onPlayerError(error: PlaybackException) = onError(error)
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
-                if (videoSize.height > 0) _state.value = _state.value.copy(resolution = "${videoSize.height}p")
+                if (videoSize.height <= 0) return
+                _state.value = _state.value.copy(resolution = "${videoSize.height}p")
+                val s = _state.value
+                val url = s.channel?.streams?.getOrNull(s.streamIndex)?.url
+                if (url != null && !reportedHeight) {
+                    reportedHeight = true
+                    g.scope.launch { g.repo.recordPlayedHeight(url, videoSize.height) }
+                }
+            }
+
+            override fun onTracksChanged(t: Tracks) {
+                tracks = t
+                publishTracks()
             }
         })
+        applyTrackPreferences()
+    }
+
+    // ------------------------------------------------------------------ tracks
+
+    private fun applyTrackPreferences() {
+        val s = g.settings.value
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !s.subtitlesEnabled)
+            .setPreferredTextLanguage(s.subtitleLanguage)
+            .apply { s.audioLanguage?.let { setPreferredAudioLanguage(it) } }
+            .build()
+    }
+
+    private fun publishTracks() {
+        fun options(type: Int): List<TrackOption> = tracks.groups.withIndex()
+            .filter { it.value.type == type }
+            .flatMap { (gi, grp) ->
+                (0 until grp.length).filter { grp.isTrackSupported(it) }.map { ti ->
+                    val f = grp.getTrackFormat(ti)
+                    val lang = languageName(f.language)
+                    val base = lang ?: f.label ?: if (type == C.TRACK_TYPE_TEXT) "Captions" else "Track ${ti + 1}"
+                    val extra = buildList {
+                        if (type == C.TRACK_TYPE_AUDIO && f.channelCount >= 6) add("5.1")
+                        if (f.sampleMimeType?.contains("cea-608") == true || f.sampleMimeType?.contains("cea-708") == true) add("CC")
+                        if (f.label != null && lang != null && !f.label.equals(lang, true)) add(f.label!!)
+                    }
+                    TrackOption(gi, ti, (listOf(base) + extra).joinToString(" · "), f.language, grp.isTrackSelected(ti))
+                }
+            }
+        val textOn = !player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT)
+        _state.value = _state.value.copy(audioTracks = options(C.TRACK_TYPE_AUDIO), textTracks = options(C.TRACK_TYPE_TEXT), subtitlesOn = textOn)
+    }
+
+    fun selectAudio(o: TrackOption) {
+        val grp = tracks.groups.getOrNull(o.group) ?: return
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setOverrideForType(TrackSelectionOverride(grp.mediaTrackGroup, o.track))
+            .apply { o.language?.let { setPreferredAudioLanguage(it) } }
+            .build()
+        g.settings.update { it.copy(audioLanguage = o.language ?: it.audioLanguage) }
+    }
+
+    /** null = subtitles off. */
+    fun selectSubtitles(o: TrackOption?) {
+        val b = player.trackSelectionParameters.buildUpon()
+        if (o == null) {
+            b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).clearOverridesOfType(C.TRACK_TYPE_TEXT)
+        } else {
+            val grp = tracks.groups.getOrNull(o.group) ?: return
+            b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                .setOverrideForType(TrackSelectionOverride(grp.mediaTrackGroup, o.track))
+                .setPreferredTextLanguage(o.language)
+        }
+        player.trackSelectionParameters = b.build()
+        g.settings.update { it.copy(subtitlesEnabled = o != null, subtitleLanguage = o?.language ?: it.subtitleLanguage) }
+        publishTracks()
+    }
+
+    fun playSource(index: Int) {
+        val ch = _state.value.channel ?: return
+        if (index in ch.streams.indices) startStream(index)
     }
 
     fun play(channel: Channel, list: List<Channel> = zapList) {
@@ -143,7 +228,11 @@ class PlayerController(context: Context, private val g: AppGraph) {
         }
         forcedHls = forceHls
         reportedSuccess = false
-        _state.value = _state.value.copy(streamIndex = index, status = PlayStatus.LOADING, message = null, resolution = null)
+        reportedHeight = false
+        // Overrides point at the previous stream's track groups; preferences (language, on/off) stay.
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_AUDIO).clearOverridesOfType(C.TRACK_TYPE_TEXT).build()
+        _state.value = _state.value.copy(streamIndex = index, status = PlayStatus.LOADING, message = null, resolution = null, audioTracks = emptyList(), textTracks = emptyList())
 
         val e = stream.entity
         val ds = OkHttpDataSource.Factory(g.http)

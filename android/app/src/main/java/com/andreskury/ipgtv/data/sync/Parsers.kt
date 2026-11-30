@@ -52,6 +52,10 @@ data class BundleStream(
     val st: String = "unchecked",
     val lastOk: Long? = null,
     val fails: Int = 0,
+    val title: String? = null,
+    val langs: List<String> = emptyList(),
+    /** Best advertised video height from the server check. */
+    val h: Int? = null,
 )
 
 /** Small persisted lookup tables (category and country names). */
