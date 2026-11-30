@@ -87,7 +87,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         catalog.value.all[id]?.let { play(it) }
     }
 
+    /**
+     * When the player closes, Android hands focus to the first tab, and focusing a tab switches
+     * to it. Tabs ignore focus until this time so we stay on the tab we came from.
+     */
+    var tabFocusGuardUntil = 0L
+
     fun closePlayer() {
+        tabFocusGuardUntil = System.currentTimeMillis() + 800
         restoreFocusId = player.state.value.channel?.id
         player.stop()
         playerOpen = false

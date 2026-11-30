@@ -147,6 +147,13 @@ private fun TopBar(vm: MainViewModel) {
     val tabFocus = remember { com.andreskury.ipgtv.ui.Tab.entries.map { FocusRequester() } }
     // Focus the current tab on start and when returning from a category page.
     LaunchedEffect(Unit) { delay(300); runCatching { tabFocus[vm.tab.ordinal].requestFocus() } }
+    // After the player closes: if no card/cell claimed focus back, focus the current tab.
+    LaunchedEffect(vm.playerOpen) {
+        if (!vm.playerOpen && vm.restoreFocusId != null) {
+            delay(400)
+            if (vm.restoreFocusId != null) { vm.restoreFocusId = null; runCatching { tabFocus[vm.tab.ordinal].requestFocus() } }
+        }
+    }
 
     Row(
         Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 24.dp, bottom = 8.dp),
@@ -175,7 +182,7 @@ private fun TopBar(vm: MainViewModel) {
             tabs.forEachIndexed { i, t ->
                 Tab(
                     selected = vm.tab == t,
-                    onFocus = { vm.tab = t },
+                    onFocus = { if (System.currentTimeMillis() > vm.tabFocusGuardUntil) vm.tab = t },
                     modifier = Modifier.focusRequester(tabFocus[i]),
                     colors = TabDefaults.pillIndicatorTabColors(contentColor = Palette.muted, selectedContentColor = Palette.text, focusedContentColor = Palette.text),
                 ) {

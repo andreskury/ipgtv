@@ -22,6 +22,11 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -73,7 +78,6 @@ private fun floorSlot(t: Long) = t - t % SLOT
 fun GuideScreen(vm: MainViewModel) {
     val catalog by vm.catalog.collectAsState()
     val withGuide by vm.channelsWithGuide.collectAsState()
-    val programs by vm.guidePrograms.collectAsState()
     val meta by vm.meta.collectAsState()
 
     val guideChannels = remember(catalog, withGuide) { catalog.lineup.filter { it.id in withGuide } }
@@ -94,10 +98,6 @@ fun GuideScreen(vm: MainViewModel) {
         }
     }
 
-    val now = System.currentTimeMillis()
-    val minStart = floorSlot(now) - SLOT
-    var windowStart by remember { mutableLongStateOf(floorSlot(now)) }
-    val windowEnd = windowStart + VISIBLE_MIN * 60_000L
     var focused by remember { mutableStateOf<Pair<Channel, ProgramEntity?>?>(null) }
 
     if (guideChannels.isEmpty()) {
@@ -123,71 +123,117 @@ fun GuideScreen(vm: MainViewModel) {
         }
 
         // Details of the focused programme
-        Details(focused, Modifier.fillMaxWidth().height(96.dp).padding(vertical = 8.dp))
+        GuideDetails(focused, Modifier.fillMaxWidth().height(96.dp).padding(vertical = 8.dp))
 
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val gridWidth = maxWidth - CHANNEL_COL
-            val dpPerMin = gridWidth / VISIBLE_MIN
-            fun x(t: Long): Dp = dpPerMin * ((t - windowStart) / 60_000f)
+        GuideGrid(
+            vm = vm,
+            channels = channels,
+            onFocus = { focused = it },
+            onPick = { ch -> vm.play(ch, channels) },
+            // Coming back from the player: land on the channel that was playing.
+            focusChannelId = vm.restoreFocusId?.takeIf { id -> channels.any { it.id == id } },
+            onFocusRestored = { vm.restoreFocusId = null },
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
 
-            Column(Modifier.fillMaxSize()) {
-                // Time ruler
-                Row(Modifier.fillMaxWidth().height(28.dp)) {
-                    Text(java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.getDefault()).format(java.util.Date(windowStart)), fontSize = 13.sp, color = Palette.muted, modifier = Modifier.width(CHANNEL_COL))
-                    Box(Modifier.width(gridWidth).fillMaxHeight().clipToBounds()) {
-                        var t = windowStart
-                        while (t < windowEnd) {
-                            Text(formatTime(t), fontSize = 13.sp, color = Palette.muted, modifier = Modifier.offset(x = x(t) + 6.dp))
-                            t += SLOT
-                        }
-                        if (now in windowStart..windowEnd) {
-                            Box(Modifier.offset(x = x(now)).width(2.dp).fillMaxHeight().background(Palette.secondary))
-                        }
+/**
+ * The grid itself, shared by the Guide tab and the in-player guide overlay.
+ * [focusChannelId]: scroll to that channel and focus what's on now.
+ */
+@Composable
+fun GuideGrid(
+    vm: MainViewModel,
+    channels: List<Channel>,
+    onFocus: (Pair<Channel, ProgramEntity?>) -> Unit,
+    onPick: (Channel) -> Unit,
+    focusChannelId: String?,
+    onFocusRestored: () -> Unit,
+    modifier: Modifier = Modifier,
+    rowHeight: Dp = ROW_H,
+) {
+    val programs by vm.guidePrograms.collectAsState()
+    val now = System.currentTimeMillis()
+    val minStart = floorSlot(now) - SLOT
+    var windowStart by remember { mutableLongStateOf(floorSlot(now)) }
+    val windowEnd = windowStart + VISIBLE_MIN * 60_000L
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(focusChannelId, channels) {
+        val idx = channels.indexOfFirst { it.id == focusChannelId }
+        if (idx >= 0) listState.scrollToItem((idx - 1).coerceAtLeast(0))
+    }
+
+    BoxWithConstraints(modifier) {
+        val gridWidth = maxWidth - CHANNEL_COL
+        val dpPerMin = gridWidth / VISIBLE_MIN
+        fun x(t: Long): Dp = dpPerMin * ((t - windowStart) / 60_000f)
+
+        Column(Modifier.fillMaxSize()) {
+            // Time ruler
+            Row(Modifier.fillMaxWidth().height(28.dp)) {
+                Text(java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.getDefault()).format(java.util.Date(windowStart)), fontSize = 13.sp, color = Palette.muted, modifier = Modifier.width(CHANNEL_COL))
+                Box(Modifier.width(gridWidth).fillMaxHeight().clipToBounds()) {
+                    var t = windowStart
+                    while (t < windowEnd) {
+                        Text(formatTime(t), fontSize = 13.sp, color = Palette.muted, modifier = Modifier.offset(x = x(t) + 6.dp))
+                        t += SLOT
+                    }
+                    if (now in windowStart..windowEnd) {
+                        Box(Modifier.offset(x = x(now)).width(2.dp).fillMaxHeight().background(Palette.secondary))
                     }
                 }
-                if (channels.isEmpty()) {
-                    Text("No channels with guide data in this filter.", color = Palette.muted, modifier = Modifier.padding(top = 24.dp))
-                }
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(channels, key = { it.id }) { ch ->
-                        Row(Modifier.fillMaxWidth().height(ROW_H)) {
-                            ChannelHeader(ch, Modifier.width(CHANNEL_COL).fillMaxHeight())
-                            Box(Modifier.width(gridWidth).fillMaxHeight().clipToBounds()) {
-                                val list = programs[ch.id].orEmpty().filter { it.stop > windowStart && it.start < windowEnd }
-                                if (list.isEmpty()) {
-                                    Cell(
-                                        title = "No information", time = null, live = false, past = false,
-                                        modifier = Modifier.fillMaxSize(),
-                                        onFocus = { focused = ch to null },
-                                        onClick = { vm.play(ch, channels) },
-                                        onEdge = { dir -> if (dir > 0) windowStart += SLOT else if (windowStart > minStart) windowStart -= SLOT; true },
-                                    )
-                                }
-                                list.forEach { p ->
-                                    val start = maxOf(p.start, windowStart)
-                                    val end = minOf(p.stop, windowEnd)
-                                    val live = p.start <= now && p.stop > now
-                                    Cell(
-                                        title = p.title,
-                                        time = "${formatTime(p.start)}–${formatTime(p.stop)}",
-                                        live = live,
-                                        past = p.stop <= now,
-                                        modifier = Modifier.offset(x = x(start)).width((x(end) - x(start) - 3.dp).coerceAtLeast(8.dp)).fillMaxHeight(),
-                                        onFocus = { focused = ch to p },
-                                        onClick = { vm.play(ch, channels) },
-                                        onEdge = { dir ->
-                                            // Scroll time when moving past the visible window's edge.
-                                            when {
-                                                dir > 0 && p.stop >= windowEnd -> { windowStart += SLOT; true }
-                                                dir < 0 && p.start <= windowStart && windowStart > minStart -> { windowStart -= SLOT; true }
-                                                else -> false
-                                            }
-                                        },
-                                    )
-                                }
-                                if (now in windowStart..windowEnd) {
-                                    Box(Modifier.offset(x = x(now)).width(2.dp).fillMaxHeight().background(Palette.secondary.copy(alpha = 0.7f)))
-                                }
+            }
+            if (channels.isEmpty()) {
+                Text("No channels with guide data in this filter.", color = Palette.muted, modifier = Modifier.padding(top = 24.dp))
+            }
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(channels, key = { it.id }) { ch ->
+                    val rowFocus = remember { FocusRequester() }
+                    if (ch.id == focusChannelId) {
+                        LaunchedEffect(Unit) { delay(80); runCatching { rowFocus.requestFocus() }; onFocusRestored() }
+                    }
+                    Row(Modifier.fillMaxWidth().height(rowHeight)) {
+                        ChannelHeader(ch, Modifier.width(CHANNEL_COL).fillMaxHeight())
+                        Box(Modifier.width(gridWidth).fillMaxHeight().clipToBounds()) {
+                            val list = programs[ch.id].orEmpty().filter { it.stop > windowStart && it.start < windowEnd }
+                            // The cell to focus when jumping to this row: on now, else the first visible.
+                            val target = list.firstOrNull { it.start <= now && it.stop > now } ?: list.firstOrNull()
+                            if (list.isEmpty()) {
+                                Cell(
+                                    title = "No information", time = null, live = false, past = false,
+                                    modifier = Modifier.fillMaxSize().focusRequester(rowFocus),
+                                    onFocus = { onFocus(ch to null) },
+                                    onClick = { onPick(ch) },
+                                    onEdge = { dir -> if (dir > 0) windowStart += SLOT else if (windowStart > minStart) windowStart -= SLOT; true },
+                                )
+                            }
+                            list.forEach { p ->
+                                val start = maxOf(p.start, windowStart)
+                                val end = minOf(p.stop, windowEnd)
+                                val live = p.start <= now && p.stop > now
+                                Cell(
+                                    title = p.title,
+                                    time = "${formatTime(p.start)}–${formatTime(p.stop)}",
+                                    live = live,
+                                    past = p.stop <= now,
+                                    modifier = Modifier.offset(x = x(start)).width((x(end) - x(start) - 3.dp).coerceAtLeast(8.dp)).fillMaxHeight()
+                                        .then(if (p == target) Modifier.focusRequester(rowFocus) else Modifier),
+                                    onFocus = { onFocus(ch to p) },
+                                    onClick = { onPick(ch) },
+                                    onEdge = { dir ->
+                                        // Scroll time when moving past the visible window's edge.
+                                        when {
+                                            dir > 0 && p.stop >= windowEnd -> { windowStart += SLOT; true }
+                                            dir < 0 && p.start <= windowStart && windowStart > minStart -> { windowStart -= SLOT; true }
+                                            else -> false
+                                        }
+                                    },
+                                )
+                            }
+                            if (now in windowStart..windowEnd) {
+                                Box(Modifier.offset(x = x(now)).width(2.dp).fillMaxHeight().background(Palette.secondary.copy(alpha = 0.7f)))
                             }
                         }
                     }
@@ -252,7 +298,7 @@ private fun Cell(
 }
 
 @Composable
-private fun Details(sel: Pair<Channel, ProgramEntity?>?, modifier: Modifier) {
+fun GuideDetails(sel: Pair<Channel, ProgramEntity?>?, modifier: Modifier) {
     Column(modifier) {
         if (sel == null) {
             Text("Move down into the grid · ◀ ▶ time · ▲ ▼ channels · OK to watch", color = Palette.muted, fontSize = 14.sp)

@@ -12,6 +12,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,7 +81,7 @@ import com.andreskury.ipgtv.ui.theme.color
 import com.andreskury.ipgtv.ui.theme.label
 import kotlinx.coroutines.delay
 
-private enum class Overlay { NONE, INFO, ACTIONS, LIST, SOURCES, AUDIO, SUBS }
+private enum class Overlay { NONE, INFO, ACTIONS, LIST, SOURCES, AUDIO, SUBS, GUIDE }
 
 private data class PickOption(val label: String, val detail: String?, val selected: Boolean, val onClick: () -> Unit)
 
@@ -149,6 +151,7 @@ fun PlayerScreen(vm: MainViewModel) {
                     Key.ChannelUp -> { vm.player.channelStep(1); true }
                     Key.ChannelDown -> { vm.player.channelStep(-1); true }
                     Key.LastChannel -> { vm.player.previousChannel(); true }
+                    Key.Guide, Key.TvDataService -> { overlay = if (overlay == Overlay.GUIDE) Overlay.NONE else Overlay.GUIDE; true }
                     else -> if (overlay == Overlay.NONE || overlay == Overlay.INFO) when (k) {
                         Key.DirectionUp -> { vm.player.channelStep(-1); true }
                         Key.DirectionDown -> { vm.player.channelStep(1); true }
@@ -220,6 +223,14 @@ fun PlayerScreen(vm: MainViewModel) {
             ChannelListPanel(vm.player.zapList.ifEmpty { catalog.lineup }, ch?.id, vm) { overlay = Overlay.NONE }
         }
 
+        AnimatedVisibility(
+            visible = overlay == Overlay.GUIDE,
+            enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            PlayerGuide(vm, ch?.id) { overlay = Overlay.NONE }
+        }
+
         val pick: Pair<String, List<PickOption>>? = when (overlay) {
             Overlay.SOURCES -> ch?.let { c ->
                 "Sources" to c.streams.mapIndexed { i, sv ->
@@ -245,6 +256,44 @@ fun PlayerScreen(vm: MainViewModel) {
         ) {
             pick?.let { (title, options) -> PickerPanel(title, options) }
         }
+    }
+}
+
+/** Guide over the playing video: the channel keeps playing until you pick another one. */
+@Composable
+private fun PlayerGuide(vm: MainViewModel, currentId: String?, close: () -> Unit) {
+    val catalog by vm.catalog.collectAsState()
+    val withGuide by vm.channelsWithGuide.collectAsState()
+    val channels = remember(catalog, withGuide) {
+        val zap = vm.player.zapList.ifEmpty { catalog.lineup }.filter { it.id in withGuide }
+        zap.ifEmpty { catalog.lineup.filter { it.id in withGuide } }.map { catalog.all[it.id] ?: it }
+    }
+    var focused by remember { mutableStateOf<Pair<Channel, ProgramEntity?>?>(null) }
+    var focusId by remember { mutableStateOf(currentId?.takeIf { id -> channels.any { it.id == id } } ?: channels.firstOrNull()?.id) }
+
+    Column(
+        Modifier.fillMaxWidth().fillMaxHeight(0.64f)
+            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.6f), Color.Black.copy(alpha = 0.9f), Color.Black.copy(alpha = 0.97f))))
+            .padding(start = 48.dp, end = 32.dp, top = 36.dp)
+            // Keep D-pad focus inside the overlay (the screens underneath are still composed).
+            .focusProperties { onExit = { cancelFocusChange() } }
+            .focusGroup(),
+    ) {
+        if (channels.isEmpty()) {
+            Text("No guide data yet", color = Palette.muted, fontSize = 16.sp)
+            return@Column
+        }
+        GuideDetails(focused, Modifier.fillMaxWidth().height(84.dp))
+        GuideGrid(
+            vm = vm,
+            channels = channels,
+            onFocus = { focused = it },
+            onPick = { ch -> vm.play(ch, channels); close() },
+            focusChannelId = focusId,
+            onFocusRestored = { focusId = null },
+            modifier = Modifier.fillMaxSize(),
+            rowHeight = 52.dp,
+        )
     }
 }
 
@@ -347,6 +396,7 @@ private fun InfoBar(
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = { open(Overlay.LIST) }, modifier = Modifier.focusRequester(firstAction)) { Text("Channel list") }
+                Button(onClick = { open(Overlay.GUIDE) }) { Text("Guide") }
                 if (ch.streams.size > 1) Button(onClick = { open(Overlay.SOURCES) }) { Text("Sources (${ch.streams.size})") }
                 if (st.audioTracks.size > 1) Button(onClick = { open(Overlay.AUDIO) }) { Text("Audio (${st.audioTracks.size})") }
                 if (st.textTracks.isNotEmpty()) Button(onClick = { open(Overlay.SUBS) }) { Text(if (st.subtitlesOn) "Subtitles: on" else "Subtitles: off") }

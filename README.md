@@ -79,13 +79,15 @@ sidebar grouped by country (home country first). A country page groups by catego
     Your choice becomes the preferred language on every channel.
   - **Subtitles**: captions or subtitles carried by the stream (US channels often have CC).
     Off by default; the on/off choice and language are remembered.
+  - **Guide**: the grid over the playing video, which keeps playing. OK on a programme
+    switches channel; Back closes the guide. A remote with a Guide key opens it directly.
   - Also: channel list, retry, previous channel, favorite, hide.
 - **Number keys**: jump to a channel number.
 - **Back**: close.
 
 **Guide**: a time grid with channels down the left and time across the top (2.5 h visible,
 30-minute steps). ◀ ▶ move through time and scroll the window at its edge, ▲ ▼ change
-channel, OK watches. The filter row on top picks Favorites, All, or a category. The panel
+channel, OK watches. Back from the player returns to the grid on the channel you watched. The filter row on top picks Favorites, All, or a category. The panel
 above the grid describes the highlighted programme. Only channels with guide data appear.
 
 **Quality**: cards and the Home banner show the best known quality: what this TV actually
