@@ -50,6 +50,7 @@ import androidx.tv.material3.TabRowDefaults
 import androidx.tv.material3.Text
 import com.andreskury.ipgtv.RemoteCommand
 import com.andreskury.ipgtv.graph
+import com.andreskury.ipgtv.ui.screens.DiscoverScreen
 import com.andreskury.ipgtv.ui.screens.GuideScreen
 import com.andreskury.ipgtv.ui.screens.HomeScreen
 import com.andreskury.ipgtv.ui.screens.PlayerScreen
@@ -133,6 +134,7 @@ private fun App(vm: MainViewModel) {
                 Crossfade(vm.tab, label = "tab") { tab ->
                     when (tab) {
                         Tab.HOME -> HomeScreen(vm)
+                        Tab.DISCOVER -> DiscoverScreen(vm)
                         Tab.BROWSE -> BrowseScreen(vm)
                         Tab.GUIDE -> GuideScreen(vm)
                         Tab.SEARCH -> SearchScreen(vm)

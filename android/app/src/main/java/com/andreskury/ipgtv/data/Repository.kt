@@ -17,8 +17,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import java.util.Calendar
@@ -57,7 +61,7 @@ class Repository(
 
     private val watchFlow = clock.map { it / (6 * 3_600_000L) }.flatMapLatest {
         db.stats().observeWatch(System.currentTimeMillis() - 60 * DAY)
-    }
+    }.shareIn(scope, SharingStarted.Eagerly, replay = 1)
 
     private val base = combine(raw, db.stats().observeAll(), db.user().observeFavorites(), db.user().observeHidden(), clock) { r, stats, favs, hidden, now ->
         if (r == null) return@combine emptyMap<String, Channel>() to favs
@@ -182,6 +186,27 @@ class Repository(
         db.stats().insertWatch(WatchEvent(channelId = channelId, startedAt = startedAt, seconds = seconds))
         db.stats().pruneWatch(System.currentTimeMillis() - 90 * DAY)
         settings.update { it.copy(lastChannelId = channelId) }
+    }
+
+    private val discoverLock = Mutex()
+    @Volatile private var discoverCache: Triple<Catalog, List<WatchEvent>?, List<DiscoverRow>>? = null
+
+    /**
+     * Recommended channels for the Discover screens (TV and phone), from the same watch history as auto
+     * favorites. Computed on demand, not on every catalog change: it scores the whole lineup (~0.5 s on a TV),
+     * and the catalog changes after every play. Reused until the catalog or the history changes.
+     */
+    suspend fun discover(): List<DiscoverRow> = withContext(Dispatchers.Default) {
+        discoverLock.withLock {
+            val c = catalog.value
+            val watch = watchFlow.replayCache.firstOrNull()
+            discoverCache?.let { (cc, cw, rows) -> if (cc === c && cw === watch) return@withLock rows }
+            val m = meta.value
+            val rows = if (c.lineup.isEmpty()) emptyList()
+                else Discover.build(c.all, c.lineup, watch.orEmpty(), System.currentTimeMillis(), m.categories, m.countries.mapValues { it.value.name })
+            discoverCache = Triple(c, watch, rows)
+            rows
+        }
     }
 
     /** Pre-normalized names, rebuilt only when the catalog changes (normalizing 12k names per keystroke was slow). */

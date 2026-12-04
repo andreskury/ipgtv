@@ -137,8 +137,9 @@ fun HomeScreen(vm: MainViewModel) {
     }
 }
 
+/** Banner for the focused channel. [note] (e.g. why Discover picked it) shows above the channel name. */
 @Composable
-private fun Hero(ch: Channel, nowProgram: ProgramEntity?, vm: MainViewModel) {
+internal fun Hero(ch: Channel, nowProgram: ProgramEntity?, vm: MainViewModel, note: String? = null) {
     var next by remember(ch.id) { mutableStateOf<ProgramEntity?>(null) }
     LaunchedEffect(ch.id, nowProgram?.id) {
         next = vm.nowNext(ch.id).firstOrNull { it.start >= (nowProgram?.stop ?: System.currentTimeMillis()) }
@@ -152,6 +153,10 @@ private fun Hero(ch: Channel, nowProgram: ProgramEntity?, vm: MainViewModel) {
         AnimatedContent(targetState = ch, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "hero") { c ->
             Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
+                    note?.let {
+                        Text(it, fontSize = 14.sp, color = Palette.secondary, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Spacer(Modifier.height(4.dp))
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (c.number > 0) Text("${c.number}", color = Palette.secondary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         if (c.number > 0) Spacer(Modifier.width(12.dp))

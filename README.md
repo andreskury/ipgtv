@@ -108,6 +108,12 @@ playlist label. The Home banner also lists the audio languages available across 
 in Continue watching. Selecting one opens the player on it (`ipgtv://channel/<id>`).
 Google TV may only show the row under the Apps tab, or ask you to add it via "Customize channels".
 
+**Discover**: channels you haven't watched yet, picked from your viewing history: Top picks,
+"Because you watched <channel>" for your three most watched channels, more of your two top
+categories, and Something different (the best channel from categories you never watch). Each
+pick says why it was chosen. Favorites, channels you've already watched for 2+ minutes, hidden
+and broken channels are left out.
+
 **Search**: on-screen keyboard. Toggle searching all channels or only your filtered lineup.
 
 **Settings**: companion QR code and PIN, refresh, "check every stream from this TV",
@@ -140,6 +146,15 @@ Watch time from the last 60 days. Recent viewing counts more (half-life of 14 da
 channels you usually watch within ±2 hours of the current time get a boost. Channels need
 at least 2 minutes of total viewing to qualify.
 
+### Discover
+
+Builds a taste profile from the last 60 days of watch time (half-life of 14 days, like auto
+favorites): shares per category, country and audio language. Favorites count as 20 minutes each,
+so a new install with a few favorites already gets picks; with nothing at all it shows "Good
+places to start". Candidates are scored by category match first, then country and language, with
+health, quality and guide data as tie-breakers. A channel appears in only one row. The TV and the
+phone show the same picks: what you play from the phone plays, and is recorded, on the TV.
+
 ### Phone companion
 
 Open **Settings** on the TV and scan the QR code. Your phone must be on the same Wi-Fi.
@@ -152,6 +167,7 @@ is alive. Tabs:
 - **Remote**: what's on now (channel and programme), CH + / CH −, last channel, stop, next source,
   guide, volume and mute (when the device's volume isn't fixed by HDMI), and a number pad that jumps
   to a channel number like the TV's number keys. CH + / CH − with nothing playing starts channel 1.
+- **Discover**: the same recommendation rows as the TV, with the reason and what's on now. Tap to play.
 - **Guide**: a phone-sized timeline (4 hours, more channels load as you scroll) with the same filters
   as the TV. Tap a show for details and "Watch on TV".
 - **Channels**: search (results as you type) with favorite, hide and play buttons.

@@ -69,6 +69,8 @@ data class StateDto(
 @Serializable data class SourceDto(val index: Int, val quality: String?, val languages: List<String>, val health: Health, val labels: List<String>, val current: Boolean)
 @Serializable data class TrackDto(val index: Int, val label: String, val selected: Boolean)
 @Serializable data class RelatedDto(val channel: ChannelDto, val now: String?)
+@Serializable data class PickDto(val channel: ChannelDto, val reason: String, val now: String?)
+@Serializable data class DiscoverRowDto(val key: String, val title: String, val picks: List<PickDto>)
 @Serializable data class NowDto(
     val channel: ChannelDto?,
     val status: String,
@@ -142,6 +144,7 @@ class CompanionServer(private val context: Context, private val g: AppGraph) {
                         call.respond(mapOf("ok" to true, "favorite" to b.on))
                     }
                     get("/api/now") { call.respond(now()) }
+                    get("/api/discover") { call.respond(discover()) }
                     get("/api/guide") {
                         val q = call.request.queryParameters
                         call.respond(guide(q["filter"] ?: "fav", q["offset"]?.toIntOrNull() ?: 0, q["limit"]?.toIntOrNull()?.coerceIn(1, 100) ?: 40, q["hours"]?.toIntOrNull()?.coerceIn(1, 12) ?: 4))
@@ -303,6 +306,15 @@ class CompanionServer(private val context: Context, private val g: AppGraph) {
             related = related.map { RelatedDto(it.dto(), nowTitles[it.id]) },
             languages = ch.streamLanguages.mapNotNull { languageName(it) },
         )
+    }
+
+    private suspend fun discover(): List<DiscoverRowDto> {
+        val rows = g.repo.discover()
+        val all = g.repo.catalog.value.all
+        val nowTitles = if (rows.isEmpty()) emptyMap() else g.db.programs().nowAll(System.currentTimeMillis()).associate { it.channelId to it.title }
+        return rows.map { r ->
+            DiscoverRowDto(r.key, r.title, r.picks.map { p -> PickDto((all[p.channel.id] ?: p.channel).dto(), p.reason, nowTitles[p.channel.id]) })
+        }
     }
 
     private suspend fun guide(filter: String, offset: Int, limit: Int, hours: Int): GuideDto {

@@ -17,11 +17,14 @@ data class Stream(
     val url get() = entity.url
 
     /** Best known height: seen on this TV > advertised by the stream > playlist label. */
-    val height: Int? get() = stat?.lastHeight ?: entity.height ?: entity.quality?.let { Regex("(\\d{3,4})p").find(it)?.groupValues?.get(1)?.toIntOrNull() }
+    val height: Int? get() = stat?.lastHeight ?: entity.height ?: entity.quality?.let { QUALITY_HEIGHT.find(it)?.groupValues?.get(1)?.toIntOrNull() }
     val qualityVerified: Boolean get() = stat?.lastHeight != null
     val languages: List<String> get() = entity.languages.split(',').filter { it.isNotBlank() }
     val labels: List<String> get() = entity.labels.split(',').filter { it.isNotBlank() }
 }
+
+/** "720p" → 720. Compiled once: [Stream.height] is read for every stream on each catalog build. */
+private val QUALITY_HEIGHT = Regex("(\\d{3,4})p")
 
 fun qualityLabel(h: Int?): String? = when {
     h == null -> null

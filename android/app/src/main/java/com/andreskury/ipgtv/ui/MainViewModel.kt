@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 /** How far ahead the grid guide loads and lets you scroll. */
 const val GUIDE_AHEAD_H = 36
 
-enum class Tab(val title: String) { HOME("Home"), BROWSE("Browse"), GUIDE("Guide"), SEARCH("Search"), SETTINGS("Settings") }
+enum class Tab(val title: String) { HOME("Home"), DISCOVER("Discover"), BROWSE("Browse"), GUIDE("Guide"), SEARCH("Search"), SETTINGS("Settings") }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(app: Application) : AndroidViewModel(app) {
