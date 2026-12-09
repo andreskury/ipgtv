@@ -21,6 +21,7 @@ import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
 import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.session.MediaSession
 import com.andreskury.ipgtv.AppGraph
 import com.andreskury.ipgtv.data.Channel
 import com.andreskury.ipgtv.data.languageName
@@ -88,6 +89,10 @@ class PlayerController(context: Context, private val g: AppGraph) {
             playWhenReady = true
             setVideoScalingMode(C.VIDEO_SCALING_MODE_SCALE_TO_FIT)
         }
+
+    // Google TV decides whether to start the screensaver / ambient mode from the active media
+    // session, not only from the window's keep-screen-on flag, so publish our playback through one.
+    private val session = MediaSession.Builder(context, player).build()
 
     /** The list we zap through with channel up/down. */
     var zapList: List<Channel> = emptyList()
@@ -298,6 +303,7 @@ class PlayerController(context: Context, private val g: AppGraph) {
 
     fun release() {
         stop()
+        session.release()
         player.release()
     }
 

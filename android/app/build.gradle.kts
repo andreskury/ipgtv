@@ -77,6 +77,7 @@ dependencies {
     implementation(libs.media3.dash)
     implementation(libs.media3.ui)
     implementation(libs.media3.okhttp)
+    implementation(libs.media3.session)
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

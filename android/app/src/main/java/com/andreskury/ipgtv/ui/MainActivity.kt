@@ -145,6 +145,14 @@ private fun App(vm: MainViewModel) {
         }
         if (vm.playerOpen) PlayerScreen(vm)
     }
+    // Window-level keep-screen-on while the player is up, in addition to the PlayerView's own flag:
+    // some TVs only honour the window flag, and it also covers tuning/buffering before the first frame.
+    androidx.compose.runtime.DisposableEffect(vm.playerOpen) {
+        val window = activity?.window
+        val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (vm.playerOpen) window?.addFlags(flag)
+        onDispose { window?.clearFlags(flag) }
+    }
     ReminderWatcher(vm)
     BackHandler(enabled = !vm.playerOpen && vm.browseKey != null) { vm.closeBrowse() }
     BackHandler(enabled = !vm.playerOpen && vm.browseKey == null && vm.tab != Tab.HOME) { vm.tab = Tab.HOME }
