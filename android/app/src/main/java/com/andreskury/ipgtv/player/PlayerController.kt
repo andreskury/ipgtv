@@ -15,6 +15,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLivePlaybackSpeedControl
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
@@ -24,6 +25,7 @@ import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.session.MediaSession
 import com.andreskury.ipgtv.AppGraph
 import com.andreskury.ipgtv.data.Channel
+import com.andreskury.ipgtv.data.Fallback
 import com.andreskury.ipgtv.data.languageName
 import com.andreskury.ipgtv.data.sync.StreamProber
 import kotlinx.coroutines.Job
@@ -70,6 +72,13 @@ class PlayerController(context: Context, private val g: AppGraph) {
 
     val player: ExoPlayer = ExoPlayer.Builder(context)
         .setTrackSelector(trackSelector)
+        // Prefer the device's own decoders but fall back to software ones, and to FFmpeg for audio
+        // the TV can neither decode nor pass through (MP2, AC-3/E-AC-3 on some boxes, DTS, ...).
+        .setRenderersFactory(
+            DefaultRenderersFactory(context)
+                .setEnableDecoderFallback(true)
+                .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON),
+        )
         .setLoadControl(
             DefaultLoadControl.Builder()
                 // Start fast (zapping); after a stall, refill 5s before resuming so it doesn't stutter.
@@ -109,6 +118,10 @@ class PlayerController(context: Context, private val g: AppGraph) {
     private var playingHeight = 0
     private val stallTimes = ArrayDeque<Long>()
     private var hintedSource = false
+    /** URLs tried since the last play or source pick, so automatic fallback doesn't go round in circles. */
+    private val tried = mutableSetOf<String>()
+    /** Mid-playback drops on the current source that were retried in place. */
+    private var midRetries = 0
 
     init {
         player.addListener(object : Player.Listener {
@@ -253,7 +266,7 @@ class PlayerController(context: Context, private val g: AppGraph) {
 
     fun playSource(index: Int) {
         val ch = _state.value.channel ?: return
-        if (index in ch.streams.indices) startStream(index)
+        if (index in ch.streams.indices) { tried.clear(); startStream(index) }
     }
 
     fun play(channel: Channel, list: List<Channel> = zapList) {
@@ -266,6 +279,7 @@ class PlayerController(context: Context, private val g: AppGraph) {
             previousChannelId = if (prev != null && prev.id != channel.id) prev.id else _state.value.previousChannelId,
         )
         g.nowPlaying.value = channel.id
+        tried.clear()
         startStream(0)
     }
 
@@ -286,6 +300,7 @@ class PlayerController(context: Context, private val g: AppGraph) {
     fun nextSource() {
         val s = _state.value
         val ch = s.channel ?: return
+        tried.clear()
         if (ch.streams.size <= 1) return startStream(0)
         startStream((s.streamIndex + 1) % ch.streams.size)
     }
@@ -309,13 +324,15 @@ class PlayerController(context: Context, private val g: AppGraph) {
 
     // ------------------------------------------------------------------ internals
 
-    private fun startStream(index: Int, forceHls: Boolean = false) {
+    private fun startStream(index: Int, forceHls: Boolean = false, retry: Boolean = false) {
         val ch = _state.value.channel ?: return
         val stream = ch.streams.getOrNull(index)
         if (stream == null) {
             _state.value = _state.value.copy(status = PlayStatus.FAILED, message = "No working source for ${ch.name}")
             return
         }
+        tried += stream.url
+        if (!retry) midRetries = 0
         forcedHls = forceHls
         reportedSuccess = false
         reportedHeight = false
@@ -387,7 +404,14 @@ class PlayerController(context: Context, private val g: AppGraph) {
         if (!forcedHls && error.cause is UnrecognizedInputFormatException) {
             return startStream(_state.value.streamIndex, forceHls = true)
         }
-        // Mid-playback drop on a stream that was working: retry same source once.
+        // Mid-playback drop on a stream that was working: reconnect to the same source once
+        // before moving on. A source that never started goes straight to the fallback.
+        if (reportedSuccess && midRetries < MAX_MID_RETRIES) {
+            midRetries++
+            endWatch() // onReady starts a new watch segment after the reconnect
+            _state.value = _state.value.copy(status = PlayStatus.BUFFERING, message = "Reconnecting…")
+            return startStream(_state.value.streamIndex, forceHls = forcedHls, retry = true)
+        }
         fail(error.errorCodeName)
     }
 
@@ -396,8 +420,8 @@ class PlayerController(context: Context, private val g: AppGraph) {
         val ch = s.channel ?: return
         val url = ch.streams.getOrNull(s.streamIndex)?.url
         if (url != null && !reportedSuccess) g.scope.launch { g.repo.recordPlayFailure(url, reason) }
-        val next = s.streamIndex + 1
-        if (next < ch.streams.size) {
+        val next = Fallback.next(ch.streams, s.streamIndex, tried)
+        if (next != null) {
             _state.value = s.copy(message = "Source ${s.streamIndex + 1} failed, trying ${next + 1}/${ch.streams.size}")
             startStream(next)
         } else {
@@ -418,6 +442,7 @@ class PlayerController(context: Context, private val g: AppGraph) {
     companion object {
         private const val TAG = "Player"
         const val START_TIMEOUT_MS = 15_000L
+        private const val MAX_MID_RETRIES = 1
         /** Start ~15s behind live: room for a few segments of buffer on shaky links. */
         private const val LIVE_TARGET_OFFSET_MS = 15_000L
         private const val LIVE_MAX_OFFSET_MS = 45_000L

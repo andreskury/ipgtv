@@ -78,14 +78,28 @@ import com.andreskury.ipgtv.ui.components.HealthDot
 import com.andreskury.ipgtv.ui.components.ProgramProgress
 import com.andreskury.ipgtv.ui.components.flagOf
 import com.andreskury.ipgtv.ui.components.formatTime
+import com.andreskury.ipgtv.player.SubtitleSize
+import com.andreskury.ipgtv.player.SubtitleStyle
+import com.andreskury.ipgtv.player.applyStyle
 import com.andreskury.ipgtv.ui.theme.Palette
 import com.andreskury.ipgtv.ui.theme.color
 import com.andreskury.ipgtv.ui.theme.label
 import kotlinx.coroutines.delay
 
-private enum class Overlay { NONE, INFO, ACTIONS, LIST, SOURCES, AUDIO, SUBS, QUALITY, GUIDE }
+private enum class Overlay { NONE, INFO, ACTIONS, LIST, SOURCES, AUDIO, SUBS, SUB_STYLE, SUB_SIZE, QUALITY, GUIDE }
 
-private data class PickOption(val label: String, val detail: String?, val selected: Boolean, val onClick: () -> Unit)
+/**
+ * One row of a [PickerPanel]. A row with a [value] is a setting rather than a choice: it shows its current value and a
+ * chevron instead of a radio dot, and opens a sub-list. [header] starts a new section above the row.
+ */
+private data class PickOption(
+    val label: String,
+    val detail: String?,
+    val selected: Boolean,
+    val value: String? = null,
+    val header: String? = null,
+    val onClick: () -> Unit,
+)
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -93,6 +107,9 @@ fun PlayerScreen(vm: MainViewModel) {
     val st by vm.player.state.collectAsState()
     val catalog by vm.catalog.collectAsState()
     val ch = st.channel?.let { catalog.all[it.id] ?: it }
+    val settings by vm.settings.collectAsState()
+    val subStyle = SubtitleStyle.of(settings.subtitleStyle)
+    val subSize = SubtitleSize.of(settings.subtitleSize)
     var overlay by remember { mutableStateOf(Overlay.INFO) }
     var infoTick by remember { mutableIntStateOf(0) }
     var digits by remember { mutableStateOf("") }
@@ -123,7 +140,13 @@ fun PlayerScreen(vm: MainViewModel) {
     LaunchedEffect(guideRequest) { if (guideRequest != guideRequestAtOpen) overlay = Overlay.GUIDE }
 
     // Back goes through the system back dispatcher (predictive back), not key events.
-    BackHandler { if (overlay != Overlay.NONE) overlay = Overlay.NONE else vm.closePlayer() }
+    BackHandler {
+        when (overlay) {
+            Overlay.SUB_STYLE, Overlay.SUB_SIZE -> overlay = Overlay.SUBS
+            Overlay.NONE -> vm.closePlayer()
+            else -> overlay = Overlay.NONE
+        }
+    }
 
     Box(
         Modifier
@@ -144,7 +167,7 @@ fun PlayerScreen(vm: MainViewModel) {
                 // Keep focus inside the player: the screens underneath are still composed.
                 if (overlay == Overlay.ACTIONS && (k == Key.DirectionUp || k == Key.DirectionDown)) return@onPreviewKeyEvent true
                 if (overlay == Overlay.LIST && k == Key.DirectionRight) { overlay = Overlay.NONE; return@onPreviewKeyEvent true }
-                val picker = overlay == Overlay.SOURCES || overlay == Overlay.AUDIO || overlay == Overlay.SUBS
+                val picker = overlay in setOf(Overlay.SOURCES, Overlay.AUDIO, Overlay.SUBS, Overlay.SUB_STYLE, Overlay.SUB_SIZE, Overlay.QUALITY)
                 if (picker && (k == Key.DirectionLeft || k == Key.DirectionRight)) return@onPreviewKeyEvent true
                 // Digits always work.
                 val digit = when (k) {
@@ -184,6 +207,7 @@ fun PlayerScreen(vm: MainViewModel) {
             },
             // Hide captions while panels cover the bottom of the screen.
             update = { v ->
+                v.subtitleView?.applyStyle(subStyle, subSize)
                 v.subtitleView?.visibility =
                     if (overlay == Overlay.ACTIONS || overlay == Overlay.GUIDE || overlay == Overlay.INFO) android.view.View.INVISIBLE else android.view.View.VISIBLE
             },
@@ -265,9 +289,18 @@ fun PlayerScreen(vm: MainViewModel) {
             }
             Overlay.AUDIO -> "Audio" to st.audioTracks.map { t -> PickOption(t.label, null, t.selected) { vm.player.selectAudio(t); overlay = Overlay.NONE } }
             Overlay.SUBS -> "Subtitles" to (
-                listOf(PickOption("Off", null, !st.subtitlesOn) { vm.player.selectSubtitles(null); overlay = Overlay.NONE }) +
-                    st.textTracks.map { t -> PickOption(t.label, null, st.subtitlesOn && t.selected) { vm.player.selectSubtitles(t); overlay = Overlay.NONE } }
+                listOf(PickOption("Off", null, !st.subtitlesOn, header = "Track") { vm.player.selectSubtitles(null); overlay = Overlay.NONE }) +
+                    st.textTracks.map { t -> PickOption(t.label, null, st.subtitlesOn && t.selected) { vm.player.selectSubtitles(t); overlay = Overlay.NONE } } +
+                    PickOption("Style", subStyle.detail, false, value = subStyle.label, header = "Settings") { overlay = Overlay.SUB_STYLE } +
+                    PickOption("Size", null, false, value = subSize.label) { overlay = Overlay.SUB_SIZE }
                 )
+            // These stay open so each choice can be seen on the video; Back returns to Subtitles.
+            Overlay.SUB_STYLE -> "Subtitle style" to SubtitleStyle.entries.map { s ->
+                PickOption(s.label, s.detail, s == subStyle) { vm.setSubtitleStyle(s) }
+            }
+            Overlay.SUB_SIZE -> "Subtitle size" to SubtitleSize.entries.map { s ->
+                PickOption(s.label, null, s == subSize) { vm.setSubtitleSize(s) }
+            }
             Overlay.QUALITY -> "Quality" to (
                 listOf(PickOption("Auto", "Adapts to your connection", st.qualityCap == null) { vm.player.selectQuality(null); overlay = Overlay.NONE }) +
                     st.qualityOptions.map { h -> PickOption("Up to ${h}p", null, st.qualityCap == h) { vm.player.selectQuality(h); overlay = Overlay.NONE } }
@@ -338,6 +371,13 @@ private fun PickerPanel(title: String, options: List<PickOption>) {
         Spacer(Modifier.height(16.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             itemsIndexed(options) { i, o ->
+                o.header?.let { h ->
+                    Column(Modifier.padding(top = if (i == 0) 0.dp else 14.dp, bottom = 4.dp)) {
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.muted.copy(alpha = 0.3f)))
+                        Spacer(Modifier.height(12.dp))
+                        Text(h.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Palette.muted, letterSpacing = 1.sp)
+                    }
+                }
                 Surface(
                     onClick = o.onClick,
                     modifier = Modifier.fillMaxWidth().then(if (i == sel) Modifier.focusRequester(fr) else Modifier),
@@ -350,11 +390,19 @@ private fun PickerPanel(title: String, options: List<PickOption>) {
                     border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Palette.primary))),
                 ) {
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (o.selected) "●" else "○", color = if (o.selected) Palette.secondary else Palette.muted, fontSize = 14.sp)
-                        Spacer(Modifier.width(12.dp))
-                        Column {
+                        if (o.value == null) {
+                            Text(if (o.selected) "●" else "○", color = if (o.selected) Palette.secondary else Palette.muted, fontSize = 14.sp)
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Column(Modifier.weight(1f)) {
                             Text(o.label, fontSize = 16.sp, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             o.detail?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp, color = Palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        }
+                        o.value?.let { v ->
+                            Spacer(Modifier.width(12.dp))
+                            Text(v, fontSize = 15.sp, color = Palette.secondary, maxLines = 1)
+                            Spacer(Modifier.width(8.dp))
+                            Text("›", fontSize = 20.sp, color = Palette.muted)
                         }
                     }
                 }

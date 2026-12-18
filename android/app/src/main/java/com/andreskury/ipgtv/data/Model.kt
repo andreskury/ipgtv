@@ -77,6 +77,23 @@ data class Channel(
     val streamLanguages: List<String> get() = streams.flatMap { it.languages }.distinct()
 }
 
+object Fallback {
+    /**
+     * Which source to try after [failed] stops working, skipping [tried] URLs: first one of the
+     * same quality and audio language(s), then one with the same language(s), then the next best
+     * (streams are already ordered best first). null when every source was tried.
+     */
+    fun next(streams: List<Stream>, failed: Int, tried: Set<String>): Int? {
+        val f = streams.getOrNull(failed)
+        val left = streams.withIndex().filter { (i, s) -> i != failed && s.url !in tried }
+        if (f == null) return left.firstOrNull()?.index
+        val langs = f.languages.toSet()
+        return (left.firstOrNull { (_, s) -> s.height == f.height && s.languages.toSet() == langs }
+            ?: left.firstOrNull { (_, s) -> s.languages.toSet() == langs }
+            ?: left.firstOrNull())?.index
+    }
+}
+
 object HealthRules {
     private const val DAY = 86_400_000L
 

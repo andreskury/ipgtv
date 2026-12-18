@@ -38,6 +38,10 @@ data class AppSettings(
     val subtitlesEnabled: Boolean = false,
     /** ISO language of the last chosen subtitle track. */
     val subtitleLanguage: String? = null,
+    /** [com.andreskury.ipgtv.player.SubtitleStyle] name. */
+    val subtitleStyle: String = "OUTLINE",
+    /** [com.andreskury.ipgtv.player.SubtitleSize] name. */
+    val subtitleSize: String = "MEDIUM",
     /** ISO language of the last chosen audio track; preferred on every channel. */
     val audioLanguage: String? = null,
     val reminders: List<Reminder> = emptyList(),

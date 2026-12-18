@@ -162,6 +162,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         it.copy(filterMode = FilterMode.entries[(it.filterMode.ordinal + 1) % FilterMode.entries.size])
     }
 
+    fun setSubtitleStyle(style: com.andreskury.ipgtv.player.SubtitleStyle) = g.settings.update { it.copy(subtitleStyle = style.name) }
+    fun setSubtitleSize(size: com.andreskury.ipgtv.player.SubtitleSize) = g.settings.update { it.copy(subtitleSize = size.name) }
     fun toggleNsfw() = g.settings.update { it.copy(showNsfw = !it.showNsfw) }
 
     fun scheduleProbe() = IpgtvApp.probeNow(getApplication())

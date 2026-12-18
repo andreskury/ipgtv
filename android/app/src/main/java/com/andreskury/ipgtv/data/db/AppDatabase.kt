@@ -51,6 +51,15 @@ interface StatsDao {
     @Query("SELECT * FROM stream_stats")
     fun observeAll(): Flow<List<StreamStat>>
 
+    @Query("SELECT * FROM stream_stats")
+    suspend fun all(): List<StreamStat>
+
+    @Upsert
+    suspend fun upsertAll(stats: List<StreamStat>)
+
+    @Insert
+    suspend fun insertWatches(events: List<WatchEvent>)
+
     @Query("SELECT * FROM stream_stats WHERE url = :url")
     suspend fun get(url: String): StreamStat?
 
@@ -97,6 +106,9 @@ interface UserDao {
 
     @Query("SELECT * FROM hidden")
     fun observeHidden(): Flow<List<HiddenEntity>>
+
+    @Query("SELECT * FROM hidden")
+    suspend fun hidden(): List<HiddenEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun hide(item: HiddenEntity)

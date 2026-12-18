@@ -2,6 +2,7 @@ package com.andreskury.ipgtv.data.db
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import kotlinx.serialization.Serializable
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
@@ -48,6 +49,7 @@ data class StreamEntity(
 )
 
 /** What this TV (from this home network) has learned about a stream. Survives catalog refreshes. */
+@Serializable
 @Entity(tableName = "stream_stats")
 data class StreamStat(
     @PrimaryKey val url: String,
@@ -62,6 +64,7 @@ data class StreamStat(
     val lastHeight: Int? = null,
 )
 
+@Serializable
 @Entity(tableName = "favorites")
 data class FavoriteEntity(
     @PrimaryKey val channelId: String,
@@ -69,9 +72,11 @@ data class FavoriteEntity(
     val addedAt: Long,
 )
 
+@Serializable
 @Entity(tableName = "hidden")
 data class HiddenEntity(@PrimaryKey val channelId: String)
 
+@Serializable
 @Entity(tableName = "watch_events", indices = [Index("channelId"), Index("startedAt")])
 data class WatchEvent(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -93,6 +98,7 @@ data class ProgramEntity(
     val icon: String?,
 )
 
+@Serializable
 @Entity(tableName = "sources")
 data class SourceEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

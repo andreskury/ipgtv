@@ -7,6 +7,7 @@ import com.andreskury.ipgtv.AppGraph
 import com.andreskury.ipgtv.IpgtvApp
 import com.andreskury.ipgtv.RemoteCommand
 import com.andreskury.ipgtv.data.AppSettings
+import com.andreskury.ipgtv.data.Backup
 import com.andreskury.ipgtv.data.Channel
 import com.andreskury.ipgtv.data.FilterMode
 import com.andreskury.ipgtv.data.Health
@@ -227,6 +228,18 @@ class CompanionServer(private val context: Context, private val g: AppGraph) {
                     post("/api/refresh") {
                         val what = call.request.queryParameters["what"] ?: "all"
                         g.scope.launch { if (what == "guide") g.sync.syncGuide() else g.sync.syncAll() }
+                        call.respond(ok())
+                    }
+                    get("/api/backup") {
+                        call.response.headers.append("Content-Disposition", "attachment; filename=\"ipgtv-backup.json\"")
+                        call.respond(g.repo.backup())
+                    }
+                    post("/api/restore") {
+                        val b = runCatching { call.receive<Backup>() }.getOrElse {
+                            Log.w("Companion", "bad backup", it)
+                            return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "Not an ipgtv backup"))
+                        }
+                        if (g.repo.restore(b)) g.scope.launch { g.sync.syncAll() }
                         call.respond(ok())
                     }
                     post("/api/probe") { IpgtvApp.probeNow(context); call.respond(ok()) }

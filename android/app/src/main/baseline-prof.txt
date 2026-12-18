@@ -1,0 +1,6 @@
+# Hand-written baseline profile: AOT-compile all of ipgtv's own code at install time
+# (profileinstaller writes it on the first launch of a sideloaded build). Compose, Media3 and
+# the other AndroidX libraries ship their own profiles, which are merged in by AGP.
+# A generated profile (Macrobenchmark + androidx.baselineprofile on a device) would be narrower.
+HSPLcom/andreskury/ipgtv/**->**(**)**
+Lcom/andreskury/ipgtv/**;

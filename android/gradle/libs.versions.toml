@@ -19,6 +19,9 @@ zxing = "3.5.4"
 tvprovider = "1.1.0"
 junit = "4.13.2"
 kxml2 = "2.3.0"
+profileinstaller = "1.4.1"
+# Jellyfin's build of the Media3 FFmpeg extension (audio only).
+ffmpegDecoder = "1.9.0+1"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -37,7 +40,9 @@ media3-hls = { module = "androidx.media3:media3-exoplayer-hls", version.ref = "m
 media3-dash = { module = "androidx.media3:media3-exoplayer-dash", version.ref = "media3" }
 media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
 media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
+media3-ffmpeg = { module = "org.jellyfin.media3:media3-ffmpeg-decoder", version.ref = "ffmpegDecoder" }
 media3-okhttp = { module = "androidx.media3:media3-datasource-okhttp", version.ref = "media3" }
+profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }

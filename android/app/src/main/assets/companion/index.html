@@ -55,6 +55,7 @@
   .field { padding: 12px; border-top: 1px solid var(--border); }
   .field:first-child { border-top: 0; }
   .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .field label.btn { display: inline-block; font-size: 14px; margin-bottom: 0; }
   .field .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
   .inline { display: flex; gap: 8px; align-items: center; }
   .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -273,6 +274,15 @@
           <div class="hint">Channels with a matching tvg-id merge into existing ones and add extra stream fallbacks.</div></div>
       </div>
       <div class="card" id="srcList" style="margin-top:10px"></div>
+      <h2>Backup</h2>
+      <div class="card">
+        <div class="field"><label>Download a backup</label>
+          <div class="hint">Settings, favorites, hidden channels, extra sources, watch history and what the TV learned about each stream, as one file.</div>
+          <div class="actions" style="margin-top:8px"><button class="btn" onclick="downloadBackup()">Download</button></div></div>
+        <div class="field"><label>Restore</label>
+          <div class="hint">Merges a backup into the TV: favorites and sources are added, newer stream results win, settings come from the backup (the PIN stays).</div>
+          <div class="actions" style="margin-top:8px"><label class="btn">Choose file<input type="file" accept="application/json,.json" hidden onchange="restoreBackup(this)"></label></div></div>
+      </div>
       <h2>Suggestions</h2>
       <div class="card" id="suggest"></div>
     </section>
@@ -305,6 +315,29 @@ async function api(path, opts = {}) {
 }
 const post = (p, body, method = 'POST') => api(p, { method, body: JSON.stringify(body || {}) });
 async function safely(fn, errMsg = 'TV did not respond') { try { return await fn(); } catch (e) { if (e.name !== 'AbortError' && e.message !== 'pin') toast(errMsg); } }
+
+async function downloadBackup() {
+  await safely(async () => {
+    const r = await fetch('/api/backup', { headers: { 'X-Pin': pin } });
+    if (r.status === 401) { showPin(); throw new Error('pin'); }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement('a');
+    a.href = url; a.download = `ipgtv-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  });
+}
+async function restoreBackup(input) {
+  const f = input.files[0]; input.value = '';
+  if (!f || !confirm('Merge this backup into the TV?')) return;
+  await safely(async () => {
+    const body = await f.text();
+    JSON.parse(body); // fail early on a wrong file
+    await api('restore', { method: 'POST', body });
+    toast('Backup restored'); await refresh();
+  }, 'Restore failed: is this an ipgtv backup?');
+}
 
 function showPin() { $('#app').hidden = true; $('#pinView').hidden = false; $('#pinInput').focus(); }
 function savePin() { pin = $('#pinInput').value.trim(); safeSet('pin', pin); boot(); }

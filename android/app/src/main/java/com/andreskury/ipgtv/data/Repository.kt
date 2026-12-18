@@ -188,6 +188,35 @@ class Repository(
         settings.update { it.copy(lastChannelId = channelId) }
     }
 
+    // ------------------------------------------------------------------ backup
+
+    suspend fun backup(): Backup = Backup(
+        createdAt = System.currentTimeMillis(),
+        settings = settings.value.copy(companionPin = ""),
+        favorites = db.user().favorites(),
+        hidden = db.user().hidden(),
+        sources = db.user().sources(),
+        watch = db.stats().watchSince(0),
+        streamStats = db.stats().all(),
+    )
+
+    /**
+     * Merges [b] into what is here (see [BackupMerge]). Returns true when the channel list has to be
+     * synced again: the backup points at another pipeline or brought sources this TV didn't have.
+     */
+    suspend fun restore(b: Backup): Boolean {
+        val user = db.user()
+        user.setFavoriteOrder(BackupMerge.favorites(user.favorites().map { it.channelId }, b.favorites))
+        b.hidden.forEach { user.hide(it) }
+        val newSources = BackupMerge.sources(user.sources(), b.sources)
+        newSources.forEach { user.addSource(it) }
+        db.stats().insertWatches(BackupMerge.watch(db.stats().watchSince(0), b.watch))
+        db.stats().upsertAll(BackupMerge.stats(db.stats().all(), b.streamStats))
+        val before = settings.value
+        settings.update { BackupMerge.settings(it, b.settings) }
+        return newSources.isNotEmpty() || settings.value.pipelineUrl != before.pipelineUrl
+    }
+
     private val discoverLock = Mutex()
     @Volatile private var discoverCache: Triple<Catalog, List<WatchEvent>?, List<DiscoverRow>>? = null
 

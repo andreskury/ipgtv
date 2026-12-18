@@ -75,11 +75,14 @@ sidebar grouped by country (home country first). A country page groups by catego
 - **▶**: info bar.
 - **OK**: actions. Opening the bar never triggers a button by itself.
   - **Sources (N)**: every stream for the channel with its quality, audio language and health.
-    Different sources often carry different languages.
+    Different sources often carry different languages. When a source fails, the player tries
+    one with the same quality and language first, and never the same one twice in a row. A
+    source that drops after it was playing is reconnected once before moving on.
   - **Audio**: audio tracks inside the current stream, when there is more than one.
     Your choice becomes the preferred language on every channel.
   - **Subtitles**: captions or subtitles carried by the stream (US channels often have CC).
-    Off by default; the on/off choice and language are remembered.
+    Off by default; the on/off choice and language are remembered. Under **Settings** in the
+    same panel: subtitle **Style** (outline, shadow, yellow, raised, boxes) and **Size**.
   - **Guide**: the grid over the playing video, which keeps playing. OK on a programme
     switches channel; Back closes the guide. A remote with a Guide key opens it directly.
   - Also: channel list, retry, previous channel, favorite, hide.
@@ -113,6 +116,9 @@ Google TV may only show the row under the Apps tab, or ask you to add it via "Cu
 categories, and Something different (the best channel from categories you never watch). Each
 pick says why it was chosen. Favorites, channels you've already watched for 2+ minutes, hidden
 and broken channels are left out.
+
+**Audio**: an FFmpeg audio decoder (Jellyfin's Media3 build) plays MP2, AC-3, E-AC-3, DTS and
+other audio the TV can't decode itself.
 
 **Search**: on-screen keyboard. Toggle searching all channels or only your filtered lineup.
 
@@ -172,7 +178,9 @@ is alive. Tabs:
   as the TV. Tap a show for details and "Watch on TV".
 - **Channels**: search (results as you type) with favorite, hide and play buttons.
 - **Favorites**: drag ⠿ to reorder favorites (the order sets their channel numbers); auto favorites; health counts.
-- **Settings**: filters, home country, data URL, refresh / stream check, extra M3U/XMLTV sources.
+- **Settings**: filters, home country, data URL, refresh / stream check, extra M3U/XMLTV sources,
+  and **Backup**: download a JSON file with settings, favorites, hidden channels, extra sources,
+  watch history and per-stream results, or restore one. Restoring merges into the TV and keeps its PIN.
 
 Refresh from a computer over ADB:
 `adb shell am start -n com.andreskury.ipgtv/.ui.MainActivity --es action refresh`

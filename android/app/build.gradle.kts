@@ -78,6 +78,7 @@ dependencies {
     implementation(libs.media3.ui)
     implementation(libs.media3.okhttp)
     implementation(libs.media3.session)
+    implementation(libs.media3.ffmpeg)
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
@@ -93,6 +94,9 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.okhttp)
     implementation(libs.zxing)
+    // Installs the bundled baseline profiles (app + Compose + libraries) on sideloaded installs,
+    // which never get cloud profiles from the Play Store.
+    implementation(libs.profileinstaller)
 
     testImplementation(libs.junit)
     // Real XmlPullParser for XMLTV tests (android.util.Xml is a stub on the JVM).
