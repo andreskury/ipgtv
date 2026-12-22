@@ -14,3 +14,5 @@ epg/
 epg-out/
 __pycache__/
 .DS_Store
+# Local QA run artifacts (Playwright logs, snapshots, screenshots)
+.claude/skills/qa-run/state/
