@@ -31,6 +31,12 @@ data class AppSettings(
     val companionPin: String = "",
     val lastChannelSync: Long = 0,
     val lastGuideSync: Long = 0,
+    /** When the guide was last parsed into the database (a sync can skip that when nothing changed). */
+    val lastGuideParse: Long = 0,
+    /** Guide source URL -> "etag\nlast-modified" of the copy on disk. */
+    val guideValidators: Map<String, String> = emptyMap(),
+    /** Channel list + sources the stored guide was parsed against. */
+    val guideFingerprint: Int = 0,
     val lastProbe: Long = 0,
     val lastChannelId: String? = null,
     val catalogOrigin: String = "",
@@ -45,6 +51,10 @@ data class AppSettings(
     /** ISO language of the last chosen audio track; preferred on every channel. */
     val audioLanguage: String? = null,
     val reminders: List<Reminder> = emptyList(),
+    /** Keywords: upcoming programmes whose title contains one get a reminder automatically. */
+    val watchKeywords: List<String> = emptyList(),
+    /** "channelId|start" of programmes the watchlist already reminded about, so a cancelled one stays cancelled. */
+    val watchHandled: List<String> = emptyList(),
     /** Guide: hide channels that have no programme data. */
     val guideHideEmpty: Boolean = false,
     /** Per-channel max video height picked in the player's Quality menu (channel id -> height). */

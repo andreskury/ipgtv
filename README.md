@@ -70,7 +70,8 @@ If you use a different repo name or host, change `DEFAULT_PIPELINE_URL` in
 sidebar grouped by country (home country first). A country page groups by category.
 
 **Player**
-- **▲/▼** or **CH+/CH−**: zap through the current list.
+- **▲/▼** or **CH+/CH−**: zap through the current list. Zapping skips channels marked Not working
+  and ones that failed on every source since the app started (number keys and picks still play them).
 - **◀**: channel list with what's on now.
 - **▶**: info bar.
 - **OK**: actions. Opening the bar never triggers a button by itself.
@@ -85,6 +86,10 @@ sidebar grouped by country (home country first). A country page groups by catego
     same panel: subtitle **Style** (outline, shadow, yellow, raised, boxes) and **Size**.
   - **Guide**: the grid over the playing video, which keeps playing. OK on a programme
     switches channel; Back closes the guide. A remote with a Guide key opens it directly.
+  - **Pause / ⏪ 30 s / Go live**: pause and rewind inside what the stream keeps available
+    (its live window: from under a minute on many channels to hours on some). While paused or
+    behind live, a bar at the top shows how far back you are, and ◀ ▶ move 10 s. Media keys
+    (play/pause, rewind, fast-forward) work too. Pausing longer than the window returns to live.
   - Also: channel list, retry, previous channel, favorite, hide.
 - **Number keys**: jump to a channel number.
 - **Back**: close.
@@ -120,7 +125,16 @@ and broken channels are left out.
 **Audio**: an FFmpeg audio decoder (Jellyfin's Media3 build) plays MP2, AC-3, E-AC-3, DTS and
 other audio the TV can't decode itself.
 
-**Search**: on-screen keyboard. Toggle searching all channels or only your filtered lineup.
+**Search**: on-screen keyboard or 🎤 Voice. Finds channels and shows: "On the guide" lists
+programmes whose title matches (OK watches one that's on, or sets a reminder for a later one).
+Toggle searching all channels or only your filtered lineup.
+- **Watchlist**: "⏰ Remind me of …" saves the search as a keyword. After each guide update,
+  upcoming programmes on your lineup whose title contains it get a reminder (first airing of
+  each title, up to 8 per keyword, 36 h ahead). A reminder you cancel stays cancelled. Keywords
+  show under the search box; select one to remove it.
+- **System search**: ipgtv offers its channels to the system search, and handles
+  "play <channel>" requests (`MEDIA_PLAY_FROM_SEARCH`). Google TV mostly searches its own catalog,
+  so whether these show up depends on the device; the in-app voice search always works.
 
 **Settings**: companion QR code and PIN, refresh, "check every stream from this TV",
 filter mode, adult content toggle.
@@ -171,7 +185,7 @@ is alive. Tabs:
   remote buttons (channel ▲ ▼, last channel, stop), sources with quality/language,
   audio and subtitle tracks, and related channels (tap to play).
 - **Remote**: what's on now (channel and programme), CH + / CH −, last channel, stop, next source,
-  guide, volume and mute (when the device's volume isn't fixed by HDMI), and a number pad that jumps
+  guide, ⏪ 30 s, pause / resume, back to live, volume and mute (when the device's volume isn't fixed by HDMI), and a number pad that jumps
   to a channel number like the TV's number keys. CH + / CH − with nothing playing starts channel 1.
 - **Discover**: the same recommendation rows as the TV, with the reason and what's on now. Tap to play.
 - **Guide**: a phone-sized timeline (4 hours, more channels load as you scroll) with the same filters
@@ -181,6 +195,12 @@ is alive. Tabs:
 - **Settings**: filters, home country, data URL, refresh / stream check, extra M3U/XMLTV sources,
   and **Backup**: download a JSON file with settings, favorites, hidden channels, extra sources,
   watch history and per-stream results, or restore one. Restoring merges into the TV and keeps its PIN.
+
+Syncs only download what changed: `channels.json` and M3U sources go through a small HTTP cache,
+and each guide source is kept on disk and revalidated (ETag / Last-Modified). When the channel
+list and the guide are unchanged, a sync takes about a second instead of re-saving 12k channels
+and re-parsing the guide; when they did change, the guide is parsed straight into the database in
+batches rather than held in memory.
 
 Refresh from a computer over ADB:
 `adb shell am start -n com.andreskury.ipgtv/.ui.MainActivity --es action refresh`

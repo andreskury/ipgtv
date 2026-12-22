@@ -12,6 +12,10 @@
     <!-- Package visibility (Android 11+): lets us reach the TV provider. -->
     <queries>
         <provider android:authorities="android.media.tv" />
+        <!-- In-app voice search. -->
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
     </queries>
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -47,7 +51,23 @@
                 <data android:scheme="ipgtv" android:host="channel" />
                 <data android:scheme="ipgtv" android:host="home" />
             </intent-filter>
+            <!-- System search opens the Search tab; "Play <channel> on ipgtv" plays the best match. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="android.app.searchable" android:resource="@xml/searchable" />
         </activity>
+
+        <!-- Channel names for system search (public catalog data only). -->
+        <provider
+            android:name=".search.SearchProvider"
+            android:authorities="com.andreskury.ipgtv.search"
+            android:exported="true" />
 
         <receiver android:name=".home.HomeInitReceiver" android:exported="true">
             <intent-filter>

@@ -3,6 +3,7 @@ package com.andreskury.ipgtv.data
 import com.andreskury.ipgtv.data.db.AppDatabase
 import com.andreskury.ipgtv.data.db.ChannelEntity
 import com.andreskury.ipgtv.data.db.FavoriteEntity
+import com.andreskury.ipgtv.data.db.ProgramEntity
 import com.andreskury.ipgtv.data.db.HiddenEntity
 import com.andreskury.ipgtv.data.db.StreamEntity
 import com.andreskury.ipgtv.data.db.StreamStat
@@ -272,6 +273,39 @@ class Repository(
         return hits
             .sortedWith(compareBy<Pair<Int, Channel>> { it.first }.thenBy { it.second.health.ordinal }.thenBy { it.second.number.takeIf { n -> n > 0 } ?: Int.MAX_VALUE })
             .take(limit).map { it.second }
+    }
+
+    /** Programmes not over yet whose title matches [query], on the lineup (or every channel). */
+    suspend fun searchPrograms(query: String, includeFiltered: Boolean, limit: Int = 40): List<Pair<Channel, ProgramEntity>> {
+        val q = query.trim()
+        if (q.length < 2) return emptyList()
+        val c = catalog.value
+        val allowed = if (includeFiltered) null else c.lineup.mapTo(HashSet()) { it.id }
+        return db.programs().searchTitles(q, System.currentTimeMillis(), limit * 4)
+            .mapNotNull { p -> c.all[p.channelId]?.takeIf { allowed == null || it.id in allowed }?.let { it to p } }
+            .take(limit)
+    }
+
+    /** Adds reminders for upcoming programmes matching the watchlist keywords (see [Watchlist]). */
+    suspend fun applyWatchlist() {
+        val s = settings.value
+        val c = catalog.value
+        if (s.watchKeywords.isEmpty() || c.lineup.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val channels = c.lineup.mapTo(HashSet()) { it.id }
+        val handled = s.watchHandled.toHashSet()
+        val found = s.watchKeywords.flatMap { kw ->
+            Watchlist.pick(kw, db.programs().searchTitles(kw.trim(), now, 300), channels, handled, now)
+        }.distinctBy { Watchlist.key(it.channelId, it.start) }
+        settings.update { cur ->
+            val kept = cur.reminders.filter { it.stop > now }
+            val add = found.filter { p -> kept.none { it.channelId == p.channelId && it.start == p.start } }
+                .map { Reminder(it.channelId, it.start, it.stop, it.title) }
+            // Keys carry the start time: forget the ones that are over.
+            val stillHandled = (cur.watchHandled + found.map { Watchlist.key(it.channelId, it.start) })
+                .filter { (it.substringAfterLast('|').toLongOrNull() ?: 0) > now - DAY }.distinct()
+            cur.copy(reminders = kept + add, watchHandled = stillHandled)
+        }
     }
 
     /** Channels similar to [ch]: same category (same country first), then same country. */

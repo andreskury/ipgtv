@@ -94,6 +94,25 @@ object Fallback {
     }
 }
 
+object Zap {
+    /**
+     * The channel [delta] steps from [from] in [list] (wrapping), passing over channels [playable]
+     * rejects. Falls back to the plain adjacent channel when no other channel is playable.
+     */
+    fun <T> step(list: List<T>, from: Int, delta: Int, playable: (T) -> Boolean): T {
+        val n = list.size
+        val dir = if (delta < 0) -1 else 1
+        fun at(i: Int) = list[((i % n) + n) % n]
+        if (from < 0) return at(0)
+        val start = from + delta
+        for (k in 0 until n) {
+            val c = at(start + k * dir)
+            if (playable(c)) return c
+        }
+        return at(start)
+    }
+}
+
 object HealthRules {
     private const val DAY = 86_400_000L
 

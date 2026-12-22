@@ -91,7 +91,10 @@ data class StateDto(
 @Serializable data class VolumeBody(val action: String)
 @Serializable data class VolumeDto(val level: Int, val max: Int, val muted: Boolean, val fixed: Boolean)
 /** Small status for the phone remote tab: polled often, so no related channels or tracks. */
-@Serializable data class RemoteDto(val channel: ChannelDto?, val status: String, val program: ProgramDto?, val next: ProgramDto?, val volume: VolumeDto?)
+@Serializable data class RemoteDto(
+    val channel: ChannelDto?, val status: String, val program: ProgramDto?, val next: ProgramDto?, val volume: VolumeDto?,
+    val paused: Boolean = false, val timeshifted: Boolean = false,
+)
 @Serializable data class SourceEntityDto(val id: Long, val type: String, val name: String, val url: String, val enabled: Boolean)
 @Serializable data class SyncDto(val running: Boolean, val message: String, val error: String?)
 @Serializable data class IdBody(val channelId: String, val on: Boolean = true)
@@ -189,6 +192,10 @@ class CompanionServer(private val context: Context, private val g: AppGraph) {
                             "source" -> b.index?.let { RemoteCommand.Source(it) }
                             "subtitles" -> RemoteCommand.Subtitles(b.index)
                             "audio" -> b.index?.let { RemoteCommand.Audio(it) }
+                            "pause" -> RemoteCommand.PlayPause
+                            "rewind" -> RemoteCommand.Seek(-30_000)
+                            "forward" -> RemoteCommand.Seek(30_000)
+                            "live" -> RemoteCommand.Live
                             else -> null
                         }
                         if (cmd == null) call.respond(HttpStatusCode.BadRequest, mapOf("error" to "bad action"))
@@ -268,7 +275,10 @@ class CompanionServer(private val context: Context, private val g: AppGraph) {
         val progs = ch?.let { g.db.programs().upcoming(it.id, nowMs, 2) }.orEmpty()
         val cur = progs.firstOrNull { it.start <= nowMs && it.stop > nowMs }
         val next = progs.firstOrNull { it.start > nowMs }
-        return RemoteDto(ch?.dto(), if (ch == null) "IDLE" else st?.status?.name ?: "IDLE", cur?.dto(), next?.dto(), volume())
+        return RemoteDto(
+            ch?.dto(), if (ch == null) "IDLE" else st?.status?.name ?: "IDLE", cur?.dto(), next?.dto(), volume(),
+            paused = ch != null && st?.paused == true, timeshifted = ch != null && st?.timeshifted == true,
+        )
     }
 
     private suspend fun state(): StateDto {

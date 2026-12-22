@@ -41,6 +41,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val player = PlayerController(app, g).also { g.player = it }
 
     var tab by mutableStateOf(Tab.HOME)
+    /** Search tab text; also set by voice search and system search intents. */
+    var searchQuery by mutableStateOf("")
+
+    /** Opens the Search tab with [query]. */
+    fun openSearch(query: String) {
+        if (playerOpen) closePlayer()
+        searchQuery = query
+        browseKey = null
+        tabFocusGuardUntil = System.currentTimeMillis() + 800
+        tab = Tab.SEARCH
+    }
+
+    /**
+     * "Play <query>" from the Assistant or another app: the best matching channel, or the
+     * Search tab when nothing matches. An empty query resumes the last channel.
+     */
+    fun playFromSearch(query: String) {
+        val q = query.trim()
+        if (q.isEmpty()) {
+            (g.settings.value.lastChannelId?.let { catalog.value.all[it] } ?: catalog.value.lineup.firstOrNull())?.let { play(it) }
+            return
+        }
+        val hit = repo.search(q, 1).firstOrNull() ?: repo.search(q, 1, includeFiltered = true).firstOrNull()
+        if (hit != null) play(hit) else openSearch(q)
+    }
     var playerOpen by mutableStateOf(false)
         private set
     /** Open category/country page ("cat:music", "country:US"), or null. */
@@ -85,6 +110,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val exists = kept.any { it.channelId == p.channelId && it.start == p.start }
         s.copy(reminders = if (exists) kept.filterNot { it.channelId == p.channelId && it.start == p.start } else kept + Reminder(p.channelId, p.start, p.stop, p.title))
     }
+
+    /** Adds or removes a watchlist keyword; a new one is applied to the current guide right away. */
+    fun toggleWatchKeyword(keyword: String) {
+        val kw = keyword.trim()
+        if (kw.length < 2) return
+        g.settings.update { s ->
+            val exists = s.watchKeywords.any { it.equals(kw, true) }
+            s.copy(watchKeywords = if (exists) s.watchKeywords.filterNot { it.equals(kw, true) } else s.watchKeywords + kw)
+        }
+        viewModelScope.launch { repo.applyWatchlist() }
+    }
+
+    fun isReminded(p: ProgramEntity, s: com.andreskury.ipgtv.data.AppSettings = settings.value) =
+        s.reminders.any { it.channelId == p.channelId && it.start == p.start }
 
     fun clearReminder(r: Reminder) = g.settings.update { s -> s.copy(reminders = s.reminders - r) }
 

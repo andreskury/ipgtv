@@ -50,6 +50,10 @@ sealed interface RemoteCommand {
     data class Subtitles(val index: Int?) : RemoteCommand
     data class Audio(val index: Int) : RemoteCommand
     data object Refresh : RemoteCommand
+    data object PlayPause : RemoteCommand
+    /** Moves through the stream's live window; positive past the newest moment goes live. */
+    data class Seek(val deltaMs: Long) : RemoteCommand
+    data object Live : RemoteCommand
 }
 
 class AppGraph(context: Context) {
@@ -62,7 +66,7 @@ class AppGraph(context: Context) {
     val db = AppDatabase.create(context)
     val settings = SettingsStore(context)
     val repo = Repository(db, settings, scope)
-    val sync = SyncManager(db, repo, settings, http)
+    val sync = SyncManager(db, repo, settings, http, context.cacheDir)
     val remote = MutableSharedFlow<RemoteCommand>(extraBufferCapacity = 8)
     val nowPlaying = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     /** Set by the UI while it exists, so the companion can read playback details. */

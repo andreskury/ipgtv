@@ -16,6 +16,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLivePlaybackSpeedControl
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.LivePlaybackSpeedControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
@@ -26,6 +27,8 @@ import androidx.media3.session.MediaSession
 import com.andreskury.ipgtv.AppGraph
 import com.andreskury.ipgtv.data.Channel
 import com.andreskury.ipgtv.data.Fallback
+import com.andreskury.ipgtv.data.Health
+import com.andreskury.ipgtv.data.Zap
 import com.andreskury.ipgtv.data.languageName
 import com.andreskury.ipgtv.data.sync.StreamProber
 import kotlinx.coroutines.Job
@@ -56,7 +59,24 @@ data class PlayerState(
     val qualityCap: Int? = null,
     /** Short-lived hint shown over the video (e.g. quality lowered after stalls). */
     val notice: String? = null,
+    /** Paused by the user. */
+    val paused: Boolean = false,
+    /** Watching behind the live edge after a pause or rewind; cleared by Go live, a zap or a new source. */
+    val timeshifted: Boolean = false,
 )
+
+/** Where playback is inside the stream's live window (what can be rewound). */
+data class Timeshift(
+    /** Length of the window the stream keeps available; 0 when it can't be rewound. */
+    val windowMs: Long,
+    val positionMs: Long,
+) {
+    val canSeek: Boolean get() = windowMs >= MIN_SEEKABLE_WINDOW_MS
+    /** How far behind the newest available moment playback is. */
+    val behindMs: Long get() = (windowMs - positionMs).coerceAtLeast(0)
+
+    companion object { const val MIN_SEEKABLE_WINDOW_MS = 20_000L }
+}
 
 @OptIn(UnstableApi::class)
 class PlayerController(context: Context, private val g: AppGraph) {
@@ -83,16 +103,20 @@ class PlayerController(context: Context, private val g: AppGraph) {
             DefaultLoadControl.Builder()
                 // Start fast (zapping); after a stall, refill 5s before resuming so it doesn't stutter.
                 .setBufferDurationsMs(12_000, 40_000, 1_000, 5_000)
+                // Keep the last 30s so short rewinds are instant instead of re-downloading segments.
+                .setBackBuffer(BACK_BUFFER_MS, true)
                 .build()
         )
         // A live buffer can never be larger than the distance to the live edge. Every stall pushes
         // the target 4s further back (up to LIVE_MAX_OFFSET_MS), so flaky channels earn a bigger cushion.
         .setLivePlaybackSpeedControl(
-            DefaultLivePlaybackSpeedControl.Builder()
-                .setTargetLiveOffsetIncrementOnRebufferMs(4_000)
-                .setFallbackMinPlaybackSpeed(0.96f)
-                .setFallbackMaxPlaybackSpeed(1.03f)
-                .build()
+            TimeshiftAwareSpeedControl(
+                DefaultLivePlaybackSpeedControl.Builder()
+                    .setTargetLiveOffsetIncrementOnRebufferMs(4_000)
+                    .setFallbackMinPlaybackSpeed(0.96f)
+                    .setFallbackMaxPlaybackSpeed(1.03f)
+                    .build()
+            ) { _state.value.timeshifted }
         )
         .build().apply {
             playWhenReady = true
@@ -122,6 +146,10 @@ class PlayerController(context: Context, private val g: AppGraph) {
     private val tried = mutableSetOf<String>()
     /** Mid-playback drops on the current source that were retried in place. */
     private var midRetries = 0
+    /** Last user seek: the buffering it causes isn't a stall. */
+    private var lastSeekAt = 0L
+    /** Channels where every source failed since the app started; zapping skips them. */
+    private val failedThisSession = mutableSetOf<String>()
 
     init {
         player.addListener(object : Player.Listener {
@@ -220,6 +248,7 @@ class PlayerController(context: Context, private val g: AppGraph) {
      */
     private fun onStall() {
         val now = System.currentTimeMillis()
+        if (now - lastSeekAt < 5_000) return
         stallTimes.addLast(now)
         while (stallTimes.isNotEmpty() && now - stallTimes.first() > STALL_WINDOW_MS) stallTimes.removeFirst()
         if (stallTimes.size < STALLS_TO_ACT) return
@@ -264,6 +293,52 @@ class PlayerController(context: Context, private val g: AppGraph) {
         publishTracks()
     }
 
+    // ------------------------------------------------------------------ pause / rewind
+
+    fun timeshift(): Timeshift {
+        val seekable = player.isCurrentMediaItemSeekable
+        val window = player.duration.takeIf { seekable && it != C.TIME_UNSET && it > 0 } ?: 0L
+        return Timeshift(window, if (window > 0) player.currentPosition.coerceIn(0, window) else 0L)
+    }
+
+    fun togglePause() = if (_state.value.paused) resume() else pause()
+
+    fun pause() {
+        val s = _state.value
+        if (s.channel == null || s.paused || s.status == PlayStatus.FAILED) return
+        player.pause()
+        endWatch()
+        _state.value = s.copy(paused = true, timeshifted = true)
+    }
+
+    fun resume() {
+        val s = _state.value
+        if (!s.paused) return
+        player.play()
+        if (reportedSuccess) { playingSince = System.currentTimeMillis(); watchChannelId = s.channel?.id }
+        _state.value = s.copy(paused = false)
+    }
+
+    /** Moves [deltaMs] through the stream's live window; forward past the newest moment goes live. */
+    fun seekBy(deltaMs: Long) {
+        val t = timeshift()
+        if (!t.canSeek || _state.value.channel == null) return
+        val target = t.positionMs + deltaMs
+        if (deltaMs > 0 && target >= t.windowMs - LIVE_SNAP_MS) return goLive()
+        lastSeekAt = System.currentTimeMillis()
+        player.seekTo(target.coerceIn(0, t.windowMs))
+        _state.value = _state.value.copy(timeshifted = true)
+    }
+
+    fun goLive() {
+        val s = _state.value
+        if (s.channel == null) return
+        lastSeekAt = System.currentTimeMillis()
+        player.seekToDefaultPosition()
+        _state.value = s.copy(timeshifted = false)
+        if (s.paused) resume()
+    }
+
     fun playSource(index: Int) {
         val ch = _state.value.channel ?: return
         if (index in ch.streams.indices) { tried.clear(); startStream(index) }
@@ -283,11 +358,19 @@ class PlayerController(context: Context, private val g: AppGraph) {
         startStream(0)
     }
 
+    /**
+     * Zaps [delta] channels through the list, skipping channels known to be broken (every source
+     * Not working) and ones that already failed on every source this session. If nothing else in
+     * the list works, it lands on the adjacent channel as before.
+     */
     fun channelStep(delta: Int) {
         val cur = _state.value.channel ?: return
         val list = zapList.ifEmpty { return }
         val idx = list.indexOfFirst { it.id == cur.id }
-        val next = list[((if (idx < 0) 0 else idx + delta) % list.size + list.size) % list.size]
+        val all = g.repo.catalog.value.all
+        val next = Zap.step(list, idx, delta) { ch ->
+            ch.id != cur.id && ch.id !in failedThisSession && (all[ch.id] ?: ch).health != Health.DEAD
+        }
         play(next)
     }
 
@@ -339,7 +422,10 @@ class PlayerController(context: Context, private val g: AppGraph) {
         // Overrides point at the previous stream's track groups; preferences (language, on/off) stay.
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_AUDIO).clearOverridesOfType(C.TRACK_TYPE_TEXT).build()
-        _state.value = _state.value.copy(streamIndex = index, status = PlayStatus.LOADING, message = null, resolution = null, audioTracks = emptyList(), textTracks = emptyList(), qualityOptions = emptyList(), notice = null)
+        _state.value = _state.value.copy(
+            streamIndex = index, status = PlayStatus.LOADING, message = null, resolution = null, audioTracks = emptyList(),
+            textTracks = emptyList(), qualityOptions = emptyList(), notice = null, paused = false, timeshifted = false,
+        )
         playingHeight = 0
         stallTimes.clear()
         hintedSource = false
@@ -384,6 +470,7 @@ class PlayerController(context: Context, private val g: AppGraph) {
         val ch = s.channel ?: return
         if (!reportedSuccess) {
             reportedSuccess = true
+            failedThisSession -= ch.id
             startTimeoutJob?.cancel()
             val url = ch.streams.getOrNull(s.streamIndex)?.url ?: return
             val startMs = System.currentTimeMillis() - loadStartedAt
@@ -396,9 +483,15 @@ class PlayerController(context: Context, private val g: AppGraph) {
 
     private fun onError(error: PlaybackException) {
         Log.w(TAG, "playback error ${error.errorCodeName}", error)
-        // Live window slipped: just jump back to the live edge.
+        // Live window slipped (e.g. paused longer than the stream keeps): jump back to the live edge.
         if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
-            player.seekToDefaultPosition(); player.prepare(); return
+            val s = _state.value
+            player.seekToDefaultPosition(); player.prepare()
+            if (s.timeshifted) {
+                if (s.paused) player.pause() // stay paused, now at the live edge
+                _state.value = s.copy(timeshifted = s.paused, notice = "This channel only keeps a short delay: back to live")
+            }
+            return
         }
         // Playlist URL without .m3u8 extension: retry the same URL as HLS once.
         if (!forcedHls && error.cause is UnrecognizedInputFormatException) {
@@ -427,6 +520,7 @@ class PlayerController(context: Context, private val g: AppGraph) {
         } else {
             startTimeoutJob?.cancel()
             player.stop()
+            failedThisSession += ch.id
             _state.value = s.copy(status = PlayStatus.FAILED, message = "${ch.name} isn't working right now ($reason)")
         }
     }
@@ -449,5 +543,21 @@ class PlayerController(context: Context, private val g: AppGraph) {
         private const val LOAD_RETRIES = 6
         private const val STALL_WINDOW_MS = 120_000L
         private const val STALLS_TO_ACT = 3
+        private const val BACK_BUFFER_MS = 30_000
+        /** Seeking forward to within this of the newest moment counts as going live. */
+        private const val LIVE_SNAP_MS = 8_000L
     }
+}
+
+/**
+ * Live speed control that holds normal speed while the user watches behind live on purpose:
+ * the default one would otherwise speed up to creep back to its target offset.
+ */
+@OptIn(UnstableApi::class)
+private class TimeshiftAwareSpeedControl(
+    private val base: LivePlaybackSpeedControl,
+    private val timeshifted: () -> Boolean,
+) : LivePlaybackSpeedControl by base {
+    override fun getAdjustedPlaybackSpeed(liveOffsetUs: Long, bufferedDurationUs: Long): Float =
+        if (timeshifted()) 1f else base.getAdjustedPlaybackSpeed(liveOffsetUs, bufferedDurationUs)
 }

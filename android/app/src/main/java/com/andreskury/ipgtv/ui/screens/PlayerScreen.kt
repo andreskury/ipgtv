@@ -178,15 +178,24 @@ fun PlayerScreen(vm: MainViewModel) {
                 }
                 if (digit != null) { if (digits.length < 4) digits += digit; return@onPreviewKeyEvent true }
                 when (k) {
+                    Key.MediaPlayPause -> { vm.player.togglePause(); true }
+                    Key.MediaPlay -> { vm.player.resume(); true }
+                    Key.MediaPause -> { vm.player.pause(); true }
+                    Key.MediaRewind, Key.MediaSkipBackward -> { vm.player.seekBy(-SEEK_LONG_MS); true }
+                    Key.MediaFastForward, Key.MediaSkipForward -> { vm.player.seekBy(SEEK_LONG_MS); true }
                     Key.ChannelUp -> { vm.player.channelStep(1); true }
                     Key.ChannelDown -> { vm.player.channelStep(-1); true }
                     Key.LastChannel -> { vm.player.previousChannel(); true }
                     Key.Guide, Key.TvDataService -> { overlay = if (overlay == Overlay.GUIDE) Overlay.NONE else Overlay.GUIDE; true }
-                    else -> if (overlay == Overlay.NONE || overlay == Overlay.INFO) when (k) {
-                        Key.DirectionUp -> { vm.player.channelStep(-1); true }
-                        Key.DirectionDown -> { vm.player.channelStep(1); true }
-                        Key.DirectionLeft -> { overlay = Overlay.LIST; true }
-                        Key.DirectionRight, Key.Info, Key.Menu -> { overlay = Overlay.INFO; infoTick++; true }
+                    else -> if (overlay == Overlay.NONE || overlay == Overlay.INFO) when {
+                        k == Key.DirectionUp -> { vm.player.channelStep(-1); true }
+                        k == Key.DirectionDown -> { vm.player.channelStep(1); true }
+                        // Behind live (paused or rewound), ◀ ▶ move through the stream instead.
+                        (k == Key.DirectionLeft || k == Key.DirectionRight) && st.timeshifted && vm.player.timeshift().canSeek -> {
+                            vm.player.seekBy(if (k == Key.DirectionLeft) -SEEK_SHORT_MS else SEEK_SHORT_MS); true
+                        }
+                        k == Key.DirectionLeft -> { overlay = Overlay.LIST; true }
+                        k == Key.DirectionRight || k == Key.Info || k == Key.Menu -> { overlay = Overlay.INFO; infoTick++; true }
                         else -> false
                     } else false
                 }
@@ -243,6 +252,10 @@ fun PlayerScreen(vm: MainViewModel) {
                 modifier = Modifier.align(Alignment.TopStart).padding(40.dp)
                     .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
             )
+        }
+
+        if (st.timeshifted && ch != null && overlay != Overlay.GUIDE) {
+            TimeshiftBar(vm, st.paused, Modifier.align(Alignment.TopCenter).padding(top = 32.dp))
         }
 
         if (digits.isNotEmpty()) {
@@ -354,6 +367,44 @@ private fun PlayerGuide(vm: MainViewModel, currentId: String?, close: () -> Unit
             modifier = Modifier.fillMaxSize(),
             rowHeight = 52.dp,
         )
+    }
+}
+
+private const val SEEK_SHORT_MS = 10_000L
+private const val SEEK_LONG_MS = 30_000L
+
+private fun formatOffset(ms: Long): String {
+    val total = ms / 1000
+    return if (total >= 3600) "%d:%02d:%02d".format(total / 3600, total / 60 % 60, total % 60) else "%d:%02d".format(total / 60, total % 60)
+}
+
+/** Shown while paused or behind live: where playback sits in the part of the stream that can be rewound. */
+@Composable
+private fun TimeshiftBar(vm: MainViewModel, paused: Boolean, modifier: Modifier) {
+    var t by remember { mutableStateOf(vm.player.timeshift()) }
+    LaunchedEffect(Unit) { while (true) { t = vm.player.timeshift(); delay(500) } }
+    Column(
+        modifier.width(620.dp).background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(16.dp)).padding(horizontal = 22.dp, vertical = 14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (paused) "⏸  Paused" else "⏪  Behind live", fontSize = 17.sp, color = Palette.text, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.weight(1f))
+            if (t.canSeek) Text("−${formatOffset(t.behindMs)}", fontSize = 17.sp, color = Palette.secondary, fontWeight = FontWeight.SemiBold)
+        }
+        if (t.canSeek) {
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.fillMaxWidth().height(6.dp).background(Palette.muted.copy(alpha = 0.35f), RoundedCornerShape(3.dp))) {
+                Box(Modifier.fillMaxWidth(t.positionMs.toFloat() / t.windowMs).fillMaxHeight().background(Palette.primary, RoundedCornerShape(3.dp)))
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "◀ ▶ 10 s · OK for Resume / Go live · this channel keeps ${formatOffset(t.windowMs)}",
+                fontSize = 12.sp, color = Palette.muted,
+            )
+        } else {
+            Spacer(Modifier.height(6.dp))
+            Text("This stream can't be rewound. OK › Resume", fontSize = 12.sp, color = Palette.muted)
+        }
     }
 }
 
@@ -473,7 +524,11 @@ private fun InfoBar(
         if (actions) {
             Spacer(Modifier.height(20.dp))
             // Scrollable row: buttons keep their natural width and the row scrolls with focus.
+            val shift = remember(st.timeshifted, st.paused) { vm.player.timeshift() }
             val actions = buildList<Pair<String, () -> Unit>> {
+                add((if (st.paused) "▶ Resume" else "⏸ Pause") to { vm.player.togglePause(); close() })
+                if (shift.canSeek) add("⏪ 30 s" to { vm.player.seekBy(-SEEK_LONG_MS) })
+                if (st.timeshifted) add("Go live" to { vm.player.goLive(); close() })
                 add("Channel list" to { open(Overlay.LIST) })
                 add("Guide" to { open(Overlay.GUIDE) })
                 if (ch.streams.size > 1) add("Sources (${ch.streams.size})" to { open(Overlay.SOURCES) })

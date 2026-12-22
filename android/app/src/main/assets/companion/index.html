@@ -181,6 +181,9 @@
           <button class="btn" onclick="rc('stop')">■ Stop</button>
           <button class="btn" onclick="rc('next-source')">⇄ Source</button>
           <button class="btn" onclick="rc('guide')">▦ Guide</button>
+          <button class="btn" onclick="rc('rewind')">⏪ 30 s</button>
+          <button class="btn" id="pauseBtn" onclick="rc('pause')">⏸ Pause</button>
+          <button class="btn" id="liveBtn" onclick="rc('live')" disabled>● Live</button>
         </div>
         <div class="rc-vol" id="rcVol"></div>
       </div>
@@ -676,7 +679,7 @@ function renderRemote() {
     const p = r.program, nx = r.next;
     $('#rcNow').innerHTML = `<div class="hero">${logo(c, 'logoimg big')}<div class="grow">
         <h1>${c.number ? `<span style="color:var(--secondary)">${c.number}</span> ` : ''}${esc(c.name)}</h1>
-        <div style="margin-top:6px"><span class="tag ${stCls}">${stText}</span></div></div></div>
+        <div style="margin-top:6px"><span class="tag ${stCls}">${stText}</span>${r.paused ? '<span class="tag">⏸ Paused</span>' : r.timeshifted ? '<span class="tag">⏪ Behind live</span>' : ''}</div></div></div>
       <div class="prog">${p ? `<div class="sub">NOW · ${hhmm(p.start)} – ${hhmm(p.stop)}</div><div class="t">${esc(p.title)}</div>
           <div class="progress"><i style="width:${pct(p)}%"></i></div>` : '<div class="d">No guide information for this channel.</div>'}
         ${nx ? `<div class="sub">Next · ${hhmm(nx.start)} ${esc(nx.title)}</div>` : ''}</div>`;
@@ -686,13 +689,16 @@ function renderRemote() {
   $('#rcVol').textContent = !v ? 'Volume control unavailable.' : v.fixed ? 'Volume is fixed on this device (HDMI). Use the TV remote for volume.'
     : `Volume ${v.level}/${v.max}${v.muted ? ' · muted' : ''}`;
   $('#muteBtn').textContent = v && v.muted ? '🔊 Unmute' : '🔇 Mute';
+  $('#pauseBtn').textContent = r.paused ? '▶ Resume' : '⏸ Pause';
+  $('#liveBtn').disabled = !r.timeshifted;
 }
 function rcError(e, fallback = 'TV did not respond') {
   if (e.message === 'pin') return;
   toast(e.message === 'HTTP 503' ? 'Open ipgtv on the TV first' : fallback);
 }
 async function rc(action) {
-  const labels = { up: 'Channel +', down: 'Channel −', previous: 'Previous channel', stop: 'Stopped', 'next-source': 'Next source', guide: 'Guide' };
+  const labels = { up: 'Channel +', down: 'Channel −', previous: 'Previous channel', stop: 'Stopped', 'next-source': 'Next source', guide: 'Guide',
+    pause: rcData && rcData.paused ? 'Resume' : 'Pause', rewind: 'Back 30 s', forward: 'Forward 30 s', live: 'Back to live' };
   toast(labels[action] || action);
   try { await post('player', { action }); } catch (e) { return rcError(e); }
   setTimeout(loadRemote, 900);

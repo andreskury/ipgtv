@@ -88,6 +88,9 @@ class MainActivity : ComponentActivity() {
                     is RemoteCommand.Subtitles -> if (vm.playerOpen) vm.player.selectSubtitles(cmd.index?.let { vm.player.state.value.textTracks.getOrNull(it) })
                     is RemoteCommand.Audio -> if (vm.playerOpen) vm.player.state.value.audioTracks.getOrNull(cmd.index)?.let { vm.player.selectAudio(it) }
                     RemoteCommand.Refresh -> vm.refreshAll()
+                    RemoteCommand.PlayPause -> if (vm.playerOpen) vm.player.togglePause()
+                    is RemoteCommand.Seek -> if (vm.playerOpen) vm.player.seekBy(cmd.deltaMs)
+                    RemoteCommand.Live -> if (vm.playerOpen) vm.player.goLive()
                 }
             }
         }
@@ -102,6 +105,16 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: android.content.Intent?) {
         when (intent?.getStringExtra("action")) {
             "refresh" -> vm.refreshAll()
+        }
+        when (intent?.action) {
+            android.content.Intent.ACTION_SEARCH -> vm.openSearch(intent.getStringExtra(android.app.SearchManager.QUERY).orEmpty())
+            android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> {
+                val q = intent.getStringExtra(android.app.SearchManager.QUERY).orEmpty()
+                lifecycleScope.launch {
+                    withTimeoutOrNull(30_000) { graph.repo.catalog.first { it.all.isNotEmpty() } } ?: return@launch
+                    vm.playFromSearch(q)
+                }
+            }
         }
         // Home screen program (ipgtv://channel/<id>). On a cold start the catalog is still loading, so wait for it.
         channelIdFrom(intent?.data)?.let { id ->

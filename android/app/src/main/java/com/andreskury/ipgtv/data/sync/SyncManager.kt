@@ -26,8 +26,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
+import okhttp3.Cache
+import okhttp3.CacheControl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -42,8 +45,13 @@ class SyncManager(
     private val repo: Repository,
     private val settings: SettingsStore,
     http: OkHttpClient,
+    cacheDir: File,
 ) {
-    private val http = http.newBuilder().readTimeout(120, TimeUnit.SECONDS).callTimeout(10, TimeUnit.MINUTES).build()
+    // A small HTTP cache: channels.json and M3U sources are revalidated (304) instead of downloaded again.
+    private val http = http.newBuilder().readTimeout(120, TimeUnit.SECONDS).callTimeout(10, TimeUnit.MINUTES)
+        .cache(Cache(File(cacheDir, "http"), 40L * 1024 * 1024)).build()
+    /** Last downloaded copy of each guide source. */
+    private val guideDir = File(cacheDir, "guide")
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
     private val mutex = Mutex()
 
@@ -86,9 +94,24 @@ class SyncManager(
         var origin: String
 
         status("Downloading channel list")
+        val m3uSources = db.user().sources().filter { it.enabled && it.type == "M3U" }
+        var unchanged = false
         val bundle = runCatching {
-            get(s.pipelineUrl.trimEnd('/') + "/channels.json").use { r -> r.body.byteStream().use { json.decodeFromStream(Bundle.serializer(), it) } }
+            get(s.pipelineUrl.trimEnd('/') + "/channels.json").use { r ->
+                // Served from the HTTP cache (fresh, or revalidated with a 304): same file as last time.
+                unchanged = r.cacheResponse != null && (r.networkResponse == null || r.networkResponse?.code == 304)
+                if (unchanged && m3uSources.isEmpty() && s.catalogOrigin == "pipeline" && db.catalog().channelCount() > 0) return@runCatching null
+                unchanged = false
+                r.body.byteStream().use { json.decodeFromStream(Bundle.serializer(), it) }
+            }
         }.onFailure { Log.w(TAG, "pipeline failed", it) }.getOrNull()
+        if (unchanged) {
+            // Rewriting 12k channels and reloading them takes a while on the TV; skip it when nothing changed.
+            Log.i(TAG, "channel list unchanged")
+            settings.update { it.copy(lastChannelSync = System.currentTimeMillis()) }
+            if (!repo.loaded.value) repo.reload()
+            return
+        }
 
         if (bundle != null && bundle.channels.isNotEmpty()) {
             origin = "pipeline"
@@ -110,7 +133,7 @@ class SyncManager(
             addM3u(entries, "fallback", channels, streams)
         }
 
-        for (src in db.user().sources().filter { it.enabled && it.type == "M3U" }) {
+        for (src in m3uSources) {
             status("Loading ${src.name}")
             runCatching {
                 val entries = get(src.url).use { r -> M3uParser.parse(r.body.charStream()) }
@@ -153,6 +176,11 @@ class SyncManager(
 
     // ------------------------------------------------------------------ guide
 
+    /**
+     * Downloads each guide source only when it changed (ETag / Last-Modified, kept on disk between
+     * syncs) and re-parses only when a source or the channel list changed. Programmes are parsed
+     * straight into the database in batches, so the whole guide is never held in memory.
+     */
     private suspend fun syncGuideLocked() {
         val s = settings.value
         val channels = db.catalog().channels()
@@ -169,25 +197,82 @@ class SyncManager(
         }
         if (urls.isEmpty()) return
 
-        val programs = ArrayList<ProgramEntity>(50_000)
-        val seen = HashSet<String>() // channelId|start — first source wins
-        var anyOk = false
-        for ((name, url) in urls) {
+        guideDir.mkdirs()
+        val validators = s.guideValidators.toMutableMap()
+        var changed = false
+        val files = urls.mapNotNull { (name, url) ->
             status("Loading guide: $name")
+            val file = File(guideDir, "${url.hashCode().toUInt()}.xml")
             runCatching {
-                val parser = XmltvParser(known, byName, from, to)
-                get(url).use { r ->
-                    parser.parse(r.body.byteStream()) { p ->
-                        if (seen.add(p.channelId + "|" + p.start)) programs += p
-                    }
+                when (val v = download(url, file, validators[url]?.takeIf { file.exists() })) {
+                    null -> Unit // 304: the copy on disk is current
+                    else -> { validators[url] = v; changed = true }
                 }
-                anyOk = true
-            }.onFailure { Log.w(TAG, "guide $url failed", it) }
+            }.onFailure { Log.w(TAG, "guide $url failed${if (file.exists()) ", using the last copy" else ""}", it) }
+            if (file.exists()) file else null
         }
-        if (!anyOk) throw IOException("No guide source could be loaded")
-        status("Saving ${programs.size} programs")
-        db.programs().replaceAll(programs)
-        settings.update { it.copy(lastGuideSync = System.currentTimeMillis()) }
+        if (files.isEmpty()) throw IOException("No guide source could be loaded")
+
+        // The parse matches guide channels against ours, so a new channel list means a new parse even
+        // when the files didn't change. Re-parse daily anyway so the time window keeps moving.
+        val fingerprint = channels.map { it.id + '\u0000' + it.name }.sorted().hashCode() * 31 + files.map { it.name }.hashCode()
+        val programs = db.programs()
+        if (!changed && fingerprint == s.guideFingerprint && now - s.lastGuideParse < 20 * 3_600_000L && programs.count() > 0) {
+            programs.pruneBefore(from)
+            settings.update { it.copy(lastGuideSync = now, guideValidators = validators) }
+            Log.i(TAG, "guide unchanged, kept the stored programmes")
+            repo.applyWatchlist()
+            return
+        }
+
+        status("Saving the guide")
+        val seen = HashSet<Long>() // channel + start: the first source wins
+        val batch = ArrayList<ProgramEntity>(BATCH)
+        var saved = 0
+        db.runInTransaction {
+            programs.clearBlocking()
+            fun flush() { if (batch.isNotEmpty()) { programs.insertBlocking(batch); saved += batch.size; batch.clear() } }
+            for (file in files) {
+                runCatching {
+                    file.inputStream().use { input ->
+                        XmltvParser(known, byName, from, to).parse(input) { p ->
+                            val key = (p.channelId.hashCode().toLong() shl 32) or ((p.start / 1000) and 0xffffffffL)
+                            if (seen.add(key)) { batch += p; if (batch.size >= BATCH) flush() }
+                        }
+                    }
+                }.onFailure { Log.w(TAG, "guide ${file.name} could not be parsed", it) }
+                flush()
+            }
+        }
+        Log.i(TAG, "guide saved: $saved programmes")
+        settings.update {
+            it.copy(lastGuideSync = now, lastGuideParse = now, guideFingerprint = fingerprint, guideValidators = validators.filterKeys { u -> urls.any { it.second == u } })
+        }
+        repo.applyWatchlist()
+        // Old sources' files would otherwise pile up.
+        guideDir.listFiles()?.filter { it !in files && !it.name.endsWith(".tmp") }?.forEach { it.delete() }
+    }
+
+    /**
+     * Saves [url] to [file] unless the server says the copy we have (described by [validator]) is current.
+     * Returns the new validator ("etag\nlast-modified"), or null when nothing changed (HTTP 304).
+     */
+    private fun download(url: String, file: File, validator: String?): String? {
+        val req = Request.Builder().url(url).header("User-Agent", "ipgtv/1.0")
+            // Our own copy on disk is the cache; don't keep a second one in OkHttp's.
+            .cacheControl(CacheControl.Builder().noStore().build())
+        validator?.split('\n')?.let { (etag, modified) ->
+            if (etag.isNotEmpty()) req.header("If-None-Match", etag)
+            if (modified.isNotEmpty()) req.header("If-Modified-Since", modified)
+        }
+        http.newCall(req.build()).execute().use { r ->
+            if (r.code == 304) return null
+            if (!r.isSuccessful) throw IOException("HTTP ${r.code} for $url")
+            val tmp = File(file.path + ".tmp")
+            tmp.outputStream().use { out -> r.body.byteStream().copyTo(out, 65536) }
+            if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+            return (r.header("ETag") ?: "") + "\n" + (r.header("Last-Modified") ?: "")
+        }
     }
 
     // ------------------------------------------------------------------ probing
@@ -229,6 +314,7 @@ class SyncManager(
 
     companion object {
         private const val TAG = "SyncManager"
+        private const val BATCH = 2000
         const val FALLBACK_M3U = "https://iptv-org.github.io/iptv/index.m3u"
     }
 }

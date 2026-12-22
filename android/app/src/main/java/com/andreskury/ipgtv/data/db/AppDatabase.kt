@@ -158,20 +158,25 @@ interface ProgramDao {
     @Query("SELECT DISTINCT channelId FROM programs")
     fun observeChannelsWithPrograms(): Flow<List<String>>
 
+    /** Programmes not over yet whose title contains [q] (ASCII case-insensitive), soonest first. */
+    @Query("SELECT * FROM programs WHERE stop > :now AND title LIKE '%' || :q || '%' ORDER BY start LIMIT :limit")
+    suspend fun searchTitles(q: String, now: Long, limit: Int): List<ProgramEntity>
+
     @Query("SELECT COUNT(*) FROM programs")
     suspend fun count(): Int
 
     @Query("DELETE FROM programs")
     suspend fun clear()
 
-    @Insert
-    suspend fun insert(items: List<ProgramEntity>)
+    /** Blocking versions for the guide import, which streams batches inside one transaction. */
+    @Query("DELETE FROM programs")
+    fun clearBlocking()
 
-    @Transaction
-    suspend fun replaceAll(items: List<ProgramEntity>) {
-        clear()
-        items.chunked(2000).forEach { insert(it) }
-    }
+    @Insert
+    fun insertBlocking(items: List<ProgramEntity>)
+
+    @Query("DELETE FROM programs WHERE stop < :before")
+    suspend fun pruneBefore(before: Long)
 }
 
 @Database(
