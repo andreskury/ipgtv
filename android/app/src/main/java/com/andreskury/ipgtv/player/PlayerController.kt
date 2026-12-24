@@ -1,5 +1,6 @@
 package com.andreskury.ipgtv.player
 
+import android.app.ActivityManager
 import android.content.Context
 import android.util.Log
 import androidx.annotation.OptIn
@@ -105,6 +106,9 @@ class PlayerController(context: Context, private val g: AppGraph) {
                 .setBufferDurationsMs(12_000, 40_000, 1_000, 5_000)
                 // Keep the last 30s so short rewinds are instant instead of re-downloading segments.
                 .setBackBuffer(BACK_BUFFER_MS, true)
+                // Cap memory, rewind buffer included; ordinary-bitrate channels still get the full durations.
+                .setTargetBufferBytes(bufferCapBytes(context, maxMb = 96))
+                .setPrioritizeTimeOverSizeThresholds(false)
                 .build()
         )
         // A live buffer can never be larger than the distance to the live edge. Every stall pushes
@@ -560,4 +564,13 @@ private class TimeshiftAwareSpeedControl(
 ) : LivePlaybackSpeedControl by base {
     override fun getAdjustedPlaybackSpeed(liveOffsetUs: Long, bufferedDurationUs: Long): Float =
         if (timeshifted()) 1f else base.getAdjustedPlaybackSpeed(liveOffsetUs, bufferedDurationUs)
+}
+
+/**
+ * Media buffers live on the Java heap, so cap them at half of what this device allows the app
+ * ([maxMb] at most). Filling the heap causes GC pauses, heard as audio pops, or an out-of-memory crash.
+ */
+private fun bufferCapBytes(context: Context, maxMb: Int): Int {
+    val heapMb = context.getSystemService(ActivityManager::class.java).memoryClass
+    return (heapMb / 2).coerceAtMost(maxMb) * 1024 * 1024
 }
