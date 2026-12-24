@@ -1,5 +1,19 @@
 package com.andreskury.ipgtv.ui.screens
 
+import com.andreskury.ipgtv.ui.components.Spinner
+import com.andreskury.ipgtv.ui.components.AppIcons
+import androidx.tv.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.alpha
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.border
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
@@ -61,7 +75,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.tv.material3.Border
-import androidx.tv.material3.Button
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -224,11 +237,15 @@ fun PlayerScreen(vm: MainViewModel) {
         )
 
         if (st.status == PlayStatus.LOADING || st.status == PlayStatus.BUFFERING) {
-            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                ch?.let { ChannelLogo(it, Modifier.size(width = 200.dp, height = 110.dp)) }
+            Column(Modifier.align(Alignment.Center).padding(bottom = if (st.status == PlayStatus.LOADING) 140.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                // Buffering: just the spinner over the picture. Tuning: there is no picture yet, so show whose it will be.
+                if (st.status == PlayStatus.LOADING) {
+                    ch?.let { ChannelLogo(it, Modifier.size(width = 220.dp, height = 110.dp)) }
+                    Spacer(Modifier.height(20.dp))
+                }
+                Spinner()
                 Spacer(Modifier.height(12.dp))
-                Text(if (st.status == PlayStatus.BUFFERING) "Buffering…" else "Tuning…", color = Palette.text, fontSize = 18.sp)
-                st.message?.let { Text(it, color = Palette.muted, fontSize = 13.sp) }
+                st.message?.let { Text(it, color = Palette.muted, fontSize = 14.sp) }
             }
         }
 
@@ -241,7 +258,7 @@ fun PlayerScreen(vm: MainViewModel) {
                 Spacer(Modifier.height(6.dp))
                 Text(st.message ?: "", color = Palette.muted, fontSize = 14.sp)
                 Spacer(Modifier.height(6.dp))
-                Text("▲▼ change channel · OK for options", color = Palette.muted, fontSize = 12.sp)
+                Text("▲▼ change channel · OK for options", color = Palette.muted, fontSize = 14.sp)
             }
         }
 
@@ -387,7 +404,9 @@ private fun TimeshiftBar(vm: MainViewModel, paused: Boolean, modifier: Modifier)
         modifier.width(620.dp).background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(16.dp)).padding(horizontal = 22.dp, vertical = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (paused) "⏸  Paused" else "⏪  Behind live", fontSize = 17.sp, color = Palette.text, fontWeight = FontWeight.SemiBold)
+            Icon(if (paused) AppIcons.Pause else AppIcons.Rewind, null, Modifier.size(20.dp), tint = Palette.text)
+            Spacer(Modifier.width(8.dp))
+            Text(if (paused) "Paused" else "Behind live", fontSize = 17.sp, color = Palette.text, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             if (t.canSeek) Text("−${formatOffset(t.behindMs)}", fontSize = 17.sp, color = Palette.secondary, fontWeight = FontWeight.SemiBold)
         }
@@ -399,11 +418,11 @@ private fun TimeshiftBar(vm: MainViewModel, paused: Boolean, modifier: Modifier)
             Spacer(Modifier.height(8.dp))
             Text(
                 "◀ ▶ 10 s · OK for Resume / Go live · this channel keeps ${formatOffset(t.windowMs)}",
-                fontSize = 12.sp, color = Palette.muted,
+                fontSize = 14.sp, color = Palette.muted,
             )
         } else {
             Spacer(Modifier.height(6.dp))
-            Text("This stream can't be rewound. OK › Resume", fontSize = 12.sp, color = Palette.muted)
+            Text("This stream can't be rewound. OK › Resume", fontSize = 14.sp, color = Palette.muted)
         }
     }
 }
@@ -426,7 +445,7 @@ private fun PickerPanel(title: String, options: List<PickOption>) {
                     Column(Modifier.padding(top = if (i == 0) 0.dp else 14.dp, bottom = 4.dp)) {
                         Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.muted.copy(alpha = 0.3f)))
                         Spacer(Modifier.height(12.dp))
-                        Text(h.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Palette.muted, letterSpacing = 1.sp)
+                        Text(h.uppercase(), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Palette.muted, letterSpacing = 1.sp)
                     }
                 }
                 Surface(
@@ -442,18 +461,21 @@ private fun PickerPanel(title: String, options: List<PickOption>) {
                 ) {
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (o.value == null) {
-                            Text(if (o.selected) "●" else "○", color = if (o.selected) Palette.secondary else Palette.muted, fontSize = 14.sp)
+                            Box(
+                                Modifier.size(16.dp).border(2.dp, if (o.selected) Palette.secondary else Palette.muted, CircleShape).padding(4.dp)
+                                    .background(if (o.selected) Palette.secondary else Color.Transparent, CircleShape),
+                            )
                             Spacer(Modifier.width(12.dp))
                         }
                         Column(Modifier.weight(1f)) {
                             Text(o.label, fontSize = 16.sp, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            o.detail?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp, color = Palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            o.detail?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 14.sp, color = Palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         }
                         o.value?.let { v ->
                             Spacer(Modifier.width(12.dp))
                             Text(v, fontSize = 15.sp, color = Palette.secondary, maxLines = 1)
                             Spacer(Modifier.width(8.dp))
-                            Text("›", fontSize = 20.sp, color = Palette.muted)
+                            Icon(AppIcons.Chevron, null, Modifier.size(20.dp), tint = Palette.muted)
                         }
                     }
                 }
@@ -506,7 +528,7 @@ private fun InfoBar(
                     Spacer(Modifier.width(8.dp))
                     if (ch.streams.size > 1) Chip("Source ${streamIndex + 1}/${ch.streams.size}")
                     Spacer(Modifier.width(8.dp))
-                    audioNow?.let { Chip("🔊 $it"); Spacer(Modifier.width(8.dp)) }
+                    audioNow?.let { Chip(it); Spacer(Modifier.width(8.dp)) }
                     if (st.textTracks.isNotEmpty()) { Chip(if (st.subtitlesOn) "CC on" else "CC", if (st.subtitlesOn) Palette.secondary else Palette.muted); Spacer(Modifier.width(8.dp)) }
                     ch.country?.let { Chip("${flagOf(it)} $it") }
                 }
@@ -523,33 +545,55 @@ private fun InfoBar(
         }
         if (actions) {
             Spacer(Modifier.height(20.dp))
-            // Scrollable row: buttons keep their natural width and the row scrolls with focus.
             val shift = remember(st.timeshifted, st.paused) { vm.player.timeshift() }
-            val actions = buildList<Pair<String, () -> Unit>> {
-                add((if (st.paused) "▶ Resume" else "⏸ Pause") to { vm.player.togglePause(); close() })
-                if (shift.canSeek) add("⏪ 30 s" to { vm.player.seekBy(-SEEK_LONG_MS) })
-                if (st.timeshifted) add("Go live" to { vm.player.goLive(); close() })
-                add("Channel list" to { open(Overlay.LIST) })
-                add("Guide" to { open(Overlay.GUIDE) })
-                if (ch.streams.size > 1) add("Sources (${ch.streams.size})" to { open(Overlay.SOURCES) })
-                if (st.qualityOptions.size > 1) add("Quality: ${st.qualityCap?.let { "${it}p" } ?: "Auto"}" to { open(Overlay.QUALITY) })
-                if (st.audioTracks.size > 1) add("Audio (${st.audioTracks.size})" to { open(Overlay.AUDIO) })
-                if (st.textTracks.isNotEmpty()) add((if (st.subtitlesOn) "Subtitles: on" else "Subtitles: off") to { open(Overlay.SUBS) })
-                add("Retry" to { vm.player.retry() })
-                add("Previous channel" to { vm.player.previousChannel(); close() })
-                add((if (ch.favorite) "♥ Remove favorite" else "♡ Add favorite") to { vm.toggleFavorite(ch.id) })
-                add("Hide channel" to { vm.hide(ch.id); vm.player.channelStep(1); close() })
+            val list = buildList<PlayerAction> {
+                add(PlayerAction(if (st.paused) AppIcons.Play else AppIcons.Pause, if (st.paused) "Resume" else "Pause") { vm.player.togglePause(); close() })
+                if (shift.canSeek) add(PlayerAction(AppIcons.Rewind, "Back 30 s") { vm.player.seekBy(-SEEK_LONG_MS) })
+                if (st.timeshifted) add(PlayerAction(AppIcons.Live, "Go live") { vm.player.goLive(); close() })
+                add(PlayerAction(Icons.Filled.Menu, "Channel list") { open(Overlay.LIST) })
+                add(PlayerAction(AppIcons.Guide, "Guide") { open(Overlay.GUIDE) })
+                if (ch.streams.size > 1) add(PlayerAction(AppIcons.Sources, "Sources (${ch.streams.size})") { open(Overlay.SOURCES) })
+                if (st.qualityOptions.size > 1) add(PlayerAction(AppIcons.Quality, "Quality: ${st.qualityCap?.let { "${it}p" } ?: "Auto"}") { open(Overlay.QUALITY) })
+                if (st.audioTracks.size > 1) add(PlayerAction(AppIcons.Audio, "Audio (${st.audioTracks.size})") { open(Overlay.AUDIO) })
+                if (st.textTracks.isNotEmpty()) add(PlayerAction(AppIcons.Subtitles, if (st.subtitlesOn) "Subtitles: on" else "Subtitles: off") { open(Overlay.SUBS) })
+                add(PlayerAction(Icons.Filled.Refresh, "Retry") { vm.player.retry() })
+                add(PlayerAction(AppIcons.Previous, "Previous channel") { vm.player.previousChannel(); close() })
+                add(PlayerAction(if (ch.favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, if (ch.favorite) "Remove favorite" else "Add favorite") { vm.toggleFavorite(ch.id) })
+                add(PlayerAction(AppIcons.Hide, "Hide channel") { vm.hide(ch.id); vm.player.channelStep(1); close() })
             }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 48.dp)) {
-                itemsIndexed(actions, key = { i, _ -> i }) { i, (label, action) ->
-                    Button(onClick = action, modifier = if (i == 0) Modifier.focusRequester(firstAction) else Modifier) {
-                        Text(label, maxLines = 1, softWrap = false)
-                    }
-                }
+            // Sized so that all 13 fit across a 960 dp screen.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                list.forEachIndexed { i, a -> RoundButton(a, if (i == 0) Modifier.focusRequester(firstAction) else Modifier) }
             }
-            Spacer(Modifier.height(8.dp))
-            Text("◀ ▶ choose · OK select · Back to close", fontSize = 12.sp, color = Palette.muted)
         }
+    }
+}
+
+private class PlayerAction(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+
+/** A round icon button that names itself underneath while it has the focus. */
+@Composable
+private fun RoundButton(a: PlayerAction, modifier: Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    Column(Modifier.width(52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(
+            onClick = a.onClick,
+            modifier = modifier.size(52.dp).onFocusChanged { focused = it.isFocused },
+            shape = ClickableSurfaceDefaults.shape(CircleShape),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
+            colors = ClickableSurfaceDefaults.colors(
+                containerColor = Color.White.copy(alpha = 0.14f), contentColor = Color.White,
+                focusedContainerColor = Color.White, focusedContentColor = Color.Black,
+            ),
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(a.icon, a.label, Modifier.size(26.dp)) }
+        }
+        Spacer(Modifier.height(8.dp))
+        // Wider than the button: it spills over the neighbours' empty label space.
+        Text(
+            a.label, fontSize = 14.sp, color = Palette.text, maxLines = 1, softWrap = false,
+            modifier = Modifier.wrapContentWidth(Alignment.CenterHorizontally, unbounded = true).alpha(if (focused) 1f else 0f),
+        )
     }
 }
 
@@ -580,12 +624,12 @@ private fun ChannelListPanel(list: List<Channel>, currentId: String?, vm: MainVi
                     border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Palette.primary))),
                 ) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${c.number.takeIf { it > 0 } ?: i + 1}", fontSize = 12.sp, color = Palette.muted, modifier = Modifier.width(34.dp))
+                        Text("${c.number.takeIf { it > 0 } ?: i + 1}", fontSize = 14.sp, color = Palette.muted, modifier = Modifier.width(34.dp))
                         ChannelLogo(c, Modifier.size(width = 54.dp, height = 34.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(c.name, fontSize = 15.sp, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            now[c.id]?.let { Text(it.title, fontSize = 12.sp, color = Palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            now[c.id]?.let { Text(it.title, fontSize = 14.sp, color = Palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         }
                         HealthDot(c.health, 8)
                     }

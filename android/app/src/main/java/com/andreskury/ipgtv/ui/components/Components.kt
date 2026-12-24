@@ -100,6 +100,8 @@ fun ChannelCard(
     onLongClick: (() -> Unit)? = null,
     onFocus: (Channel) -> Unit = {},
     nowTitle: String? = null,
+    /** How far along the programme on now is (0..1), drawn along the bottom. */
+    progress: Float? = null,
     requestFocus: Boolean = false,
     onFocusRestored: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -136,34 +138,42 @@ fun ChannelCard(
                 }
                 if (channel.number > 0) {
                     Text(
-                        channel.number.toString(), fontSize = 11.sp, color = Palette.muted,
+                        channel.number.toString(), fontSize = 12.sp, color = Palette.muted,
                         modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
                     )
                 }
                 channel.bestQuality?.let { q ->
                     Text(
-                        q, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+                        q, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                         color = if (q == "1080p" || q == "4K") Palette.secondary else Palette.muted,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = 6.dp, vertical = 8.dp)
                             .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
                             .padding(horizontal = 5.dp, vertical = 1.dp),
                     )
                 }
+                if (progress != null) {
+                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(Color.Black.copy(alpha = 0.5f))) {
+                        Box(Modifier.fillMaxWidth(progress).height(4.dp).background(Palette.primary))
+                    }
+                }
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text(channel.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.text)
+        Text(channel.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.text)
         Text(
             nowTitle ?: listOfNotNull(flagOf(channel.country), channel.categories.firstOrNull()?.replaceFirstChar { it.uppercase() }).joinToString("  "),
-            maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = Palette.muted,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, color = Palette.muted,
         )
     }
 }
 
+/** How much of [p] has aired, 0..1. */
+fun programFraction(p: ProgramEntity): Float =
+    ((System.currentTimeMillis() - p.start).toFloat() / (p.stop - p.start).coerceAtLeast(1)).coerceIn(0f, 1f)
+
 @Composable
 fun ProgramProgress(p: ProgramEntity, modifier: Modifier = Modifier) {
-    val now = System.currentTimeMillis()
-    val frac = ((now - p.start).toFloat() / (p.stop - p.start).coerceAtLeast(1)).coerceIn(0f, 1f)
+    val frac = programFraction(p)
     Box(modifier.height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.15f))) {
         Box(
             Modifier.fillMaxWidth(frac).height(4.dp)
@@ -176,7 +186,7 @@ fun ProgramProgress(p: ProgramEntity, modifier: Modifier = Modifier) {
 fun Chip(text: String, color: Color = Palette.muted) {
     Box(
         Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 3.dp),
-    ) { Text(text, fontSize = 12.sp, color = color, textAlign = TextAlign.Center, maxLines = 1, softWrap = false) }
+    ) { Text(text, fontSize = 14.sp, color = if (color == Palette.muted) Palette.text.copy(alpha = 0.85f) else color, textAlign = TextAlign.Center, maxLines = 1, softWrap = false) }
 }
 
 @Composable
@@ -185,8 +195,9 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun Empty(title: String, body: String) {
+fun Empty(title: String, body: String, busy: Boolean = false) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        if (busy) { Spinner(); Spacer(Modifier.height(20.dp)) }
         Text(title, style = MaterialTheme.typography.headlineSmall, color = Palette.text)
         Spacer(Modifier.height(8.dp))
         Text(body, color = Palette.muted, textAlign = TextAlign.Center, modifier = Modifier.width(520.dp))

@@ -1,5 +1,8 @@
 package com.andreskury.ipgtv.ui.screens
 
+import com.andreskury.ipgtv.ui.components.programFraction
+import com.andreskury.ipgtv.ui.components.CardRow
+import com.andreskury.ipgtv.ui.components.RowsList
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,7 +39,7 @@ fun DiscoverScreen(vm: MainViewModel) {
     val now by vm.nowPrograms.collectAsState()
     var focused by remember { mutableStateOf<Pick?>(null) }
 
-    val rows = computed ?: run { Empty("Finding channels for you…", "Looking at what you watch."); return }
+    val rows = computed ?: run { Empty("Finding channels for you…", "Looking at what you watch.", busy = true); return }
     if (rows.isEmpty()) {
         Empty(
             if (catalog.lineup.isEmpty()) "No channels yet" else "Nothing new to suggest",
@@ -50,11 +53,7 @@ fun DiscoverScreen(vm: MainViewModel) {
     Column(Modifier.fillMaxSize()) {
         // The catalog copy carries live health/favorite state; the pick's copy may be a few seconds old.
         Hero(catalog.all[hero.channel.id] ?: hero.channel, now[hero.channel.id], vm, note = hero.reason)
-        LazyColumn(
-            contentPadding = PaddingValues(top = 8.dp, bottom = 48.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
-            modifier = Modifier.fillMaxSize(),
-        ) {
+        RowsList(Modifier.fillMaxSize(), PaddingValues(top = 8.dp, bottom = 48.dp)) {
             if (coldStart) item(key = "hint") {
                 Text(
                     "Watch a few channels and this fills in with picks based on what you watch.",
@@ -64,10 +63,7 @@ fun DiscoverScreen(vm: MainViewModel) {
             items(rows, key = { it.key }) { row ->
                 Column {
                     SectionTitle(row.title, Modifier.padding(start = 48.dp, bottom = 10.dp))
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 48.dp),
-                        horizontalArrangement = Arrangement.spacedBy(18.dp),
-                    ) {
+                    CardRow {
                         items(row.picks, key = { row.key + it.channel.id }) { pick ->
                             val ch = pick.channel
                             ChannelCard(
@@ -75,7 +71,7 @@ fun DiscoverScreen(vm: MainViewModel) {
                                 onClick = { vm.play(ch, catalog.lineup) },
                                 onLongClick = { vm.toggleFavorite(ch.id) },
                                 onFocus = { focused = pick },
-                                nowTitle = now[ch.id]?.title,
+                                nowTitle = now[ch.id]?.title, progress = now[ch.id]?.let(::programFraction),
                                 requestFocus = vm.restoreFocusId == ch.id,
                                 onFocusRestored = { vm.restoreFocusId = null },
                             )

@@ -1,5 +1,8 @@
 package com.andreskury.ipgtv.ui.screens
 
+import com.andreskury.ipgtv.ui.components.programFraction
+import com.andreskury.ipgtv.ui.components.CardRow
+import com.andreskury.ipgtv.ui.components.RowsList
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -95,6 +98,7 @@ fun HomeScreen(vm: MainViewModel) {
         Empty(
             if (sync.running) "Loading channels…" else "No channels yet",
             if (sync.running) sync.message else sync.error?.let { "Last sync failed: $it\nOpen Settings to retry." } ?: "Channels will appear after the first sync.",
+            busy = sync.running,
         )
         return
     }
@@ -106,25 +110,18 @@ fun HomeScreen(vm: MainViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         hero?.let { Hero(it, now[it.id], vm) }
-        LazyColumn(
-            contentPadding = PaddingValues(top = 8.dp, bottom = 48.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
-            modifier = Modifier.fillMaxSize(),
-        ) {
+        RowsList(Modifier.fillMaxSize(), PaddingValues(top = 8.dp, bottom = 48.dp)) {
             items(rows, key = { it.key }) { row ->
                 Column {
                     SectionTitle(if (row.browseKey != null) "${row.title}  ·  ${row.total}" else row.title, Modifier.padding(start = 48.dp, bottom = 10.dp))
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 48.dp),
-                        horizontalArrangement = Arrangement.spacedBy(18.dp),
-                    ) {
+                    CardRow {
                         items(row.channels, key = { row.key + it.id }) { ch ->
                             ChannelCard(
                                 channel = ch,
                                 onClick = { vm.play(ch, if (row.key == "fav") catalog.favorites else catalog.lineup) },
                                 onLongClick = { vm.toggleFavorite(ch.id) },
                                 onFocus = { focused = it },
-                                nowTitle = now[ch.id]?.title,
+                                nowTitle = now[ch.id]?.title, progress = now[ch.id]?.let(::programFraction),
                                 requestFocus = vm.restoreFocusId == ch.id,
                                 onFocusRestored = { vm.restoreFocusId = null },
                             )
@@ -151,7 +148,7 @@ internal fun Hero(ch: Channel, nowProgram: ProgramEntity?, vm: MainViewModel, no
             .background(Brush.horizontalGradient(listOf(Palette.primary.copy(alpha = 0.22f), Color.Transparent))),
     ) {
         AnimatedContent(targetState = ch, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "hero") { c ->
-            Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     note?.let {
                         Text(it, fontSize = 14.sp, color = Palette.secondary, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -167,30 +164,30 @@ internal fun Hero(ch: Channel, nowProgram: ProgramEntity?, vm: MainViewModel, no
                         Chip(c.health.label(), c.health.color())
                         c.country?.let { Chip("${flagOf(it)} $it") }
                         c.bestQuality?.let { Chip(it, Palette.secondary) }
-                        c.streamLanguages.mapNotNull { com.andreskury.ipgtv.data.languageName(it) }.take(3).joinToString(" / ").ifBlank { null }?.let { Chip("🔊 $it") }
+                        c.streamLanguages.mapNotNull { com.andreskury.ipgtv.data.languageName(it) }.take(3).joinToString(" / ").ifBlank { null }?.let { Chip(it) }
                         if (c.streams.size > 1) Chip("${c.streams.size} sources")
                         if (c.favorite) Chip("Favorite", Palette.primary)
                     }
                     Spacer(Modifier.height(14.dp))
                     if (nowProgram != null) {
-                        Text("NOW  ${formatTime(nowProgram.start)} – ${formatTime(nowProgram.stop)}", fontSize = 12.sp, color = Palette.secondary, fontWeight = FontWeight.SemiBold)
+                        Text("NOW  ${formatTime(nowProgram.start)} – ${formatTime(nowProgram.stop)}", fontSize = 14.sp, color = Palette.secondary, fontWeight = FontWeight.SemiBold)
                         Text(nowProgram.title, fontSize = 20.sp, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(6.dp))
                         ProgramProgress(nowProgram, Modifier.width(420.dp))
                         nowProgram.description?.let {
                             Spacer(Modifier.height(6.dp))
-                            Text(it, fontSize = 13.sp, color = Palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(720.dp))
+                            Text(it, fontSize = 14.sp, color = Palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(720.dp))
                         }
                         next?.let {
                             Spacer(Modifier.height(6.dp))
-                            Text("NEXT  ${formatTime(it.start)}  ${it.title}", fontSize = 13.sp, color = Palette.muted, maxLines = 1)
+                            Text("NEXT  ${formatTime(it.start)}  ${it.title}", fontSize = 14.sp, color = Palette.muted, maxLines = 1)
                         }
                     } else {
                         Text(
                             if (c.hasEpg) "No guide data loaded for this channel yet" else "No guide for this channel",
                             fontSize = 14.sp, color = Palette.muted,
                         )
-                        Text("OK to watch · long-press OK to favorite", fontSize = 13.sp, color = Palette.muted.copy(alpha = 0.7f))
+                        Text("OK to watch · long-press OK to favorite", fontSize = 14.sp, color = Palette.muted.copy(alpha = 0.7f))
                     }
                 }
                 Box(

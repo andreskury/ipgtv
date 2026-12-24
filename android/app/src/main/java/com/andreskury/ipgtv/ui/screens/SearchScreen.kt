@@ -1,5 +1,11 @@
 package com.andreskury.ipgtv.ui.screens
 
+import com.andreskury.ipgtv.ui.components.IconLabel
+import com.andreskury.ipgtv.ui.components.AppIcons
+import androidx.tv.material3.Icon
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.Icons
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -119,7 +125,7 @@ fun SearchScreen(vm: MainViewModel) {
             }
             if (canSpeak) {
                 Spacer(Modifier.width(14.dp))
-                Button(onClick = { runCatching { voice.launch(speechIntent) } }) { Text("🎤 Voice", maxLines = 1, softWrap = false) }
+                Button(onClick = { runCatching { voice.launch(speechIntent) } }) { IconLabel(AppIcons.Mic, "Voice") }
             }
             Spacer(Modifier.width(14.dp))
             Button(onClick = { includeAll = !includeAll }) {
@@ -128,7 +134,7 @@ fun SearchScreen(vm: MainViewModel) {
             if (query.trim().length >= 2) {
                 Spacer(Modifier.width(14.dp))
                 Button(onClick = { vm.toggleWatchKeyword(query) }) {
-                    Text(if (watching) "⏰ Watching “${query.trim()}”" else "⏰ Remind me of “${query.trim()}”", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    IconLabel(Icons.Filled.Notifications, if (watching) "Watching “${query.trim()}”" else "Remind me of “${query.trim()}”")
                 }
             }
         }
@@ -136,16 +142,16 @@ fun SearchScreen(vm: MainViewModel) {
         Text(
             if (query.isBlank()) "Type or say a channel or show. Searching ${if (includeAll) catalog.all.size else catalog.lineup.size} channels and the guide."
             else "${results.size} channels · ${programs.size} shows",
-            color = Palette.muted, fontSize = 13.sp,
+            color = Palette.muted, fontSize = 14.sp,
         )
         if (settings.watchKeywords.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Watchlist", color = Palette.muted, fontSize = 13.sp)
+                Text("Watchlist", color = Palette.muted, fontSize = 14.sp)
                 Spacer(Modifier.width(12.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(settings.watchKeywords, key = { it }) { kw ->
-                        Button(onClick = { vm.toggleWatchKeyword(kw) }) { Text("$kw  ✕", fontSize = 13.sp, maxLines = 1, softWrap = false) }
+                        Button(onClick = { vm.toggleWatchKeyword(kw) }) { IconLabel(Icons.Filled.Close, kw) }
                     }
                 }
             }
@@ -161,7 +167,7 @@ fun SearchScreen(vm: MainViewModel) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "programs") {
                     Column {
                         Text("On the guide", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Palette.text)
-                        Text("OK watches what's on now, or sets a reminder for later · long-press OK to toggle a reminder", fontSize = 12.sp, color = Palette.muted)
+                        Text("OK watches what's on now, or sets a reminder for later · long-press OK to toggle a reminder", fontSize = 14.sp, color = Palette.muted)
                         Spacer(Modifier.height(10.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 24.dp, top = 4.dp, bottom = 4.dp)) {
                             items(programs, key = { (_, p) -> "${p.channelId}|${p.start}" }) { (ch, p) ->
@@ -207,7 +213,7 @@ private fun ProgramCard(ch: Channel, p: ProgramEntity, onNow: Boolean, reminded:
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = Modifier.width(300.dp).height(104.dp),
+        modifier = Modifier.width(310.dp).height(112.dp),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
         colors = ClickableSurfaceDefaults.colors(containerColor = Palette.surface, focusedContainerColor = Palette.surfaceHi),
@@ -217,12 +223,15 @@ private fun ProgramCard(ch: Channel, p: ProgramEntity, onNow: Boolean, reminded:
             ChannelLogo(ch, Modifier.size(width = 64.dp, height = 40.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    whenLabel(p) + if (reminded) "  ⏰" else "", fontSize = 12.sp, maxLines = 1,
-                    color = if (onNow) Palette.secondary else Palette.muted, fontWeight = FontWeight.SemiBold,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        whenLabel(p), fontSize = 14.sp, maxLines = 1,
+                        color = if (onNow) Palette.secondary else Palette.muted, fontWeight = FontWeight.SemiBold,
+                    )
+                    if (reminded) { Spacer(Modifier.width(6.dp)); Icon(Icons.Filled.Notifications, "Reminder set", Modifier.size(16.dp), tint = Palette.secondary) }
+                }
                 Text(p.title, fontSize = 15.sp, color = Palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                Text(ch.name, fontSize = 12.sp, color = Palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
+                Text(ch.name, fontSize = 14.sp, color = Palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
             }
         }
     }

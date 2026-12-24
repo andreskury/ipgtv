@@ -181,18 +181,17 @@ Open **Settings** on the TV and scan the QR code. Your phone must be on the same
 Every API call needs the PIN shown on the TV. The server only runs while the app process
 is alive. Tabs:
 
-- **Now**: what the TV is playing: current show with progress and description, up next,
-  remote buttons (channel ▲ ▼, last channel, stop), sources with quality/language,
-  audio and subtitle tracks, and related channels (tap to play).
-- **Remote**: what's on now (channel and programme), CH + / CH −, last channel, stop, next source,
-  guide, ⏪ 30 s, pause / resume, back to live, volume and mute (when the device's volume isn't fixed by HDMI), and a number pad that jumps
-  to a channel number like the TV's number keys. CH + / CH − with nothing playing starts channel 1.
+- **Remote**: what the TV is playing (channel, show with progress, description, up next, related channels) and
+  its controls: CH + / CH −, last channel, back 30 s, pause / resume, back to live, stop, volume and mute (when the
+  device's volume isn't fixed by HDMI). Buttons below open a number pad (like the TV's number keys), the guide on
+  the TV, and the lists of sources, subtitles and audio tracks. CH + / CH − with nothing playing starts channel 1.
+  On the other tabs a small bar shows what's on, with pause; tap it to come back here.
 - **Discover**: the same recommendation rows as the TV, with the reason and what's on now. Tap to play.
 - **Guide**: a phone-sized timeline (4 hours, more channels load as you scroll) with the same filters
   as the TV. Tap a show for details and "Watch on TV".
 - **Channels**: search (results as you type) with favorite, hide and play buttons.
-- **Favorites**: drag ⠿ to reorder favorites (the order sets their channel numbers); auto favorites; health counts.
-- **Settings**: filters, home country, data URL, refresh / stream check, extra M3U/XMLTV sources,
+- **Favorites**: drag the dots to reorder favorites (the order sets their channel numbers); auto favorites; health counts.
+- **Settings** (top right): filters, home country, data URL, refresh / stream check, extra M3U/XMLTV sources,
   and **Backup**: download a JSON file with settings, favorites, hidden channels, extra sources,
   watch history and per-stream results, or restore one. Restoring merges into the TV and keeps its PIN.
 

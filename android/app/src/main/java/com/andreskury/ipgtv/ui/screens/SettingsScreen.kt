@@ -1,5 +1,10 @@
 package com.andreskury.ipgtv.ui.screens
 
+import com.andreskury.ipgtv.ui.components.HealthDot
+import com.andreskury.ipgtv.ui.components.AppIcons
+import androidx.tv.material3.ListItemDefaults
+import androidx.tv.material3.Border
+import androidx.compose.foundation.BorderStroke
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -80,10 +85,10 @@ fun SettingsScreen(vm: MainViewModel) {
         ) {
             Text("Phone companion", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Palette.text)
             Spacer(Modifier.height(4.dp))
-            Text("Scan with your phone (same Wi-Fi)", fontSize = 13.sp, color = Palette.muted)
+            Text("Scan with your phone (same Wi-Fi)", fontSize = 14.sp, color = Palette.muted)
             Spacer(Modifier.height(16.dp))
             if (qr != null) {
-                Image(qr.asImageBitmap(), "QR", Modifier.size(240.dp).clip(RoundedCornerShape(12.dp)))
+                Image(qr.asImageBitmap(), "QR", Modifier.size(190.dp).clip(RoundedCornerShape(12.dp)))
                 Spacer(Modifier.height(14.dp))
                 Text(url!!.substringBefore("/?"), fontFamily = FontFamily.Monospace, color = Palette.secondary, fontSize = 15.sp)
             } else {
@@ -94,7 +99,7 @@ fun SettingsScreen(vm: MainViewModel) {
             Spacer(Modifier.height(16.dp))
             Text(
                 "Manage favorites, playlists, guide sources and filters, or send a channel to the TV.",
-                fontSize = 12.sp, color = Palette.muted,
+                fontSize = 14.sp, color = Palette.muted,
             )
         }
         Spacer(Modifier.width(32.dp))
@@ -107,7 +112,11 @@ fun SettingsScreen(vm: MainViewModel) {
                     modifier = Modifier.padding(bottom = 8.dp),
                 ) {
                     Health.entries.forEach { h ->
-                        Text("● ${counts[h] ?: 0} ${h.label().lowercase()}", color = h.color(), fontSize = 14.sp, maxLines = 1, softWrap = false)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            HealthDot(h)
+                            Spacer(Modifier.width(6.dp))
+                            Text("${counts[h] ?: 0} ${h.label().lowercase()}", color = h.color(), fontSize = 14.sp, maxLines = 1, softWrap = false)
+                        }
                     }
                 }
             }
@@ -118,7 +127,7 @@ fun SettingsScreen(vm: MainViewModel) {
                         (sync.error?.let { " · Last error: $it" } ?: ""),
                 ) { vm.refreshAll() }
             }
-            item { SettingItem(Icons.Filled.DateRange, "Refresh guide only", "${catalog.all.count { it.value.hasEpg }} channels have a guide source") { vm.refreshGuide() } }
+            item { SettingItem(AppIcons.Guide, "Refresh guide only", "${catalog.all.count { it.value.hasEpg }} channels have a guide source") { vm.refreshGuide() } }
             item {
                 val p = vm.probeProgress
                 SettingItem(
@@ -136,10 +145,10 @@ fun SettingsScreen(vm: MainViewModel) {
                     "${catalog.lineup.size} of ${catalog.all.size} channels in your lineup. Press to change.",
                 ) { vm.cycleFilter() }
             }
-            item { SettingItem(Icons.Filled.Warning, "Adult channels: " + if (s.showNsfw) "shown" else "hidden", "Press to toggle") { vm.toggleNsfw() } }
+            item { SettingItem(AppIcons.Hide, "Adult channels: " + if (s.showNsfw) "shown" else "hidden", "Press to toggle") { vm.toggleNsfw() } }
             item {
                 SettingItem(
-                    Icons.Filled.Info, "Data source: ${s.catalogOrigin.ifBlank { "—" }}",
+                    AppIcons.Sources, "Data source: ${s.catalogOrigin.ifBlank { "—" }}",
                     "${s.pipelineUrl}\nHome country ${s.homeCountry}" +
                         (if (s.countries.isNotEmpty()) " · Countries ${s.countries.joinToString()}" else "") +
                         (if (s.languages.isNotEmpty()) " · Languages ${s.languages.joinToString()}" else "") +
@@ -155,8 +164,11 @@ private fun SettingItem(icon: ImageVector, title: String, subtitle: String, onCl
     ListItem(
         selected = false,
         onClick = onClick,
+        // The default focus color is near white, on which the muted text and cyan icon can't be read.
+        colors = ListItemDefaults.colors(focusedContainerColor = Palette.surfaceHi, focusedContentColor = Palette.text),
+        border = ListItemDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Palette.primary))),
         leadingContent = { Icon(icon, null, tint = Palette.secondary) },
         headlineContent = { Text(title, fontSize = 16.sp) },
-        supportingContent = { Text(subtitle, fontSize = 12.sp, color = Palette.muted) },
+        supportingContent = { Text(subtitle, fontSize = 14.sp, color = Palette.muted) },
     )
 }

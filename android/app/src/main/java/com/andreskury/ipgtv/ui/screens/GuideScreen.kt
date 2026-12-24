@@ -1,5 +1,9 @@
 package com.andreskury.ipgtv.ui.screens
 
+import androidx.tv.material3.Icon
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -140,7 +144,7 @@ fun GuideScreen(vm: MainViewModel) {
                 Chip(label, selected = false, onClick = { window.jumpTo(t) })
             }
             item(key = "hide") {
-                Chip(if (settings.guideHideEmpty) "✓ Hide empty" else "Hide empty", selected = settings.guideHideEmpty, onClick = { vm.toggleGuideHideEmpty() })
+                Chip("Hide empty", selected = settings.guideHideEmpty, onClick = { vm.toggleGuideHideEmpty() })
             }
             items(filters, key = { it.first }) { (key, label) ->
                 val sel = key == filter
@@ -158,7 +162,7 @@ fun GuideScreen(vm: MainViewModel) {
 
         // Details of the focused programme
         val reminders = settings.reminders
-        GuideDetails(focused, Modifier.fillMaxWidth().height(96.dp).padding(vertical = 8.dp),
+        GuideDetails(focused, Modifier.fillMaxWidth().height(100.dp).padding(vertical = 6.dp),
             reminded = focused?.second?.let { p -> reminders.any { it.channelId == p.channelId && it.start == p.start } } == true)
 
         GuideGrid(
@@ -184,7 +188,12 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
             containerColor = if (selected) Palette.primary.copy(alpha = 0.35f) else Palette.surface,
             focusedContainerColor = Palette.primary,
         ),
-    ) { Text(label, fontSize = 14.sp, color = Palette.text, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (selected) { Icon(Icons.Filled.Check, null, Modifier.size(16.dp), tint = Palette.text); Spacer(Modifier.width(6.dp)) }
+            Text(label, fontSize = 14.sp, color = Palette.text, maxLines = 1, softWrap = false)
+        }
+    }
 }
 
 /**
@@ -238,11 +247,11 @@ fun GuideGrid(
         Column(Modifier.fillMaxSize()) {
             // Time ruler
             Row(Modifier.fillMaxWidth().height(28.dp)) {
-                Text(java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.getDefault()).format(java.util.Date(windowStart)), fontSize = 13.sp, color = Palette.muted, modifier = Modifier.width(CHANNEL_COL))
+                Text(java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.getDefault()).format(java.util.Date(windowStart)), fontSize = 14.sp, color = Palette.muted, modifier = Modifier.width(CHANNEL_COL))
                 Box(Modifier.width(gridWidth).fillMaxHeight().clipToBounds()) {
                     var t = windowStart
                     while (t < windowEnd) {
-                        Text(formatTime(t), fontSize = 13.sp, color = Palette.muted, modifier = Modifier.offset(x = x(t) + 6.dp))
+                        Text(formatTime(t), fontSize = 14.sp, color = Palette.muted, modifier = Modifier.offset(x = x(t) + 6.dp))
                         t += SLOT
                     }
                     if (now in windowStart..windowEnd) {
@@ -284,7 +293,8 @@ fun GuideGrid(
                                 val live = p.start <= now && p.stop > now
                                 val future = p.start > now
                                 Cell(
-                                    title = if ((p.channelId to p.start) in reminded) "⏰ ${p.title}" else p.title,
+                                    title = p.title,
+                                    reminder = (p.channelId to p.start) in reminded,
                                     time = "${formatTime(p.start)}–${formatTime(p.stop)}",
                                     live = live,
                                     past = p.stop <= now,
@@ -317,10 +327,10 @@ fun GuideGrid(
 @Composable
 private fun ChannelHeader(ch: Channel, modifier: Modifier) {
     Row(modifier.padding(end = 8.dp).background(Palette.surface, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("${ch.number}", color = Palette.muted, fontSize = 11.sp, modifier = Modifier.width(34.dp))
+        Text("${ch.number}", color = Palette.muted, fontSize = 14.sp, modifier = Modifier.width(34.dp))
         ChannelLogo(ch, Modifier.size(width = 52.dp, height = 34.dp))
         Spacer(Modifier.width(8.dp))
-        Text(ch.name, fontSize = 13.sp, color = Palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(ch.name, fontSize = 14.sp, color = Palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         HealthDot(ch.health, 7)
     }
 }
@@ -332,6 +342,7 @@ private fun Cell(
     live: Boolean,
     past: Boolean,
     modifier: Modifier,
+    reminder: Boolean = false,
     onFocus: () -> Unit,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
@@ -363,9 +374,12 @@ private fun Cell(
         ),
         border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Palette.secondary))),
     ) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.Center) {
-            Text(title, fontSize = 14.sp, color = if (past) Palette.muted else Palette.text, fontWeight = if (live) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            time?.let { Text(it, fontSize = 11.sp, color = Palette.muted, maxLines = 1) }
+        Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 4.dp), verticalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (reminder) { Icon(Icons.Filled.Notifications, "Reminder set", Modifier.size(14.dp), tint = Palette.secondary); Spacer(Modifier.width(4.dp)) }
+                Text(title, fontSize = 14.sp, color = if (past) Palette.muted else Palette.text, fontWeight = if (live) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            time?.let { Text(it, fontSize = 14.sp, color = Palette.muted, maxLines = 1) }
         }
     }
 }
@@ -390,15 +404,15 @@ fun GuideDetails(sel: Pair<Channel, ProgramEntity?>?, modifier: Modifier, remind
                     when {
                         p == null -> null
                         p.start <= now && p.stop > now -> "On now · OK to watch"
-                        p.start > now -> startsIn(p.start - now) + if (reminded) " · ⏰ reminder set · hold OK to cancel" else " · hold OK for a reminder"
+                        p.start > now -> startsIn(p.start - now) + if (reminded) " · reminder set · hold OK to cancel" else " · hold OK for a reminder"
                         else -> "Ended"
                     },
                 ).joinToString("  ·  "),
-                fontSize = 13.sp, color = Palette.secondary, maxLines = 1,
+                fontSize = 14.sp, color = Palette.secondary, maxLines = 1,
             )
         }
         if (p != null && p.start <= now && p.stop > now) { Spacer(Modifier.height(4.dp)); ProgramProgress(p, Modifier.width(360.dp)) }
-        Text(p?.description ?: p?.subtitle ?: "", fontSize = 13.sp, color = Palette.muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        Text(p?.description ?: p?.subtitle ?: "", fontSize = 14.sp, color = Palette.muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }
 

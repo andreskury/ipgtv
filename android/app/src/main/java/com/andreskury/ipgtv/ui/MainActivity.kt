@@ -1,5 +1,7 @@
 package com.andreskury.ipgtv.ui
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -292,11 +294,11 @@ private fun TopBar(vm: MainViewModel) {
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
-        if (sync.running) {
-            Text(sync.message, fontSize = 13.sp, color = Palette.secondary)
-            Spacer(Modifier.width(20.dp))
-        }
-        Text(clock, fontSize = 20.sp, color = Palette.text, fontWeight = FontWeight.Medium)
+        // Takes what the tabs leave, so a long message is cut short instead of squeezing the clock.
+        Text(
+            if (sync.running) sync.message else "", fontSize = 14.sp, color = Palette.secondary, textAlign = TextAlign.End,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+        )
+        Text(clock, fontSize = 20.sp, color = Palette.text, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
     }
 }

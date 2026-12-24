@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d12">
+<meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
 <title>ipgtv remote</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='18 18 72 72'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='#7C5CFF'/%3E%3Cstop offset='1' stop-color='#1E1B4B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='18' y='18' width='72' height='72' rx='16' fill='url(#g)'/%3E%3Cpath d='M32,40h44a6,6 0 0 1 6,6v22a6,6 0 0 1-6,6h-44a6,6 0 0 1-6-6v-22a6,6 0 0 1 6-6z' fill='none' stroke='#fff' stroke-width='4'/%3E%3Cpath d='M44,30L54,40L64,30' fill='none' stroke='#fff' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M49,48L63,57L49,66Z' fill='#22D3EE'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -27,10 +28,22 @@
   .logo { font-weight: 900; font-size: 20px; letter-spacing: -.5px; }
   .logo b { background: linear-gradient(90deg, var(--primary), var(--secondary)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .np { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
-  nav { display: flex; gap: 4px; padding: 0 12px 10px; max-width: 760px; margin: 0 auto; overflow-x: auto; scrollbar-width: none; }
-  nav button { flex: 1 0 auto; border: 0; background: transparent; color: var(--muted); padding: 8px 14px; border-radius: 999px; font: inherit; font-weight: 600; white-space: nowrap; }
-  nav button.on { background: var(--primary); color: white; }
-  main { max-width: 760px; margin: 0 auto; padding: 16px; padding-bottom: 80px; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(14px); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
+  nav .tabs { display: flex; max-width: 760px; margin: 0 auto; }
+  nav .tabs button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 8px 4px; min-height: 54px; font: inherit; font-size: 12px; font-weight: 600; display: grid; justify-items: center; gap: 2px; }
+  nav .tabs button.on { color: var(--primary); }
+  .ic { width: 24px; height: 24px; fill: currentColor; flex: none; display: block; }
+  .btn .ic { width: 20px; height: 20px; }
+  /* What is playing, above the tabs while browsing */
+  .mini { position: relative; display: flex; align-items: center; gap: 10px; max-width: 760px; margin: 0 auto; padding: 8px 12px; cursor: pointer; }
+  .mini .logoimg, .mini .mono { width: 56px; height: 36px; }
+  .mini button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; flex: none; }
+  .mini .line { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--surface2); }
+  .mini .line i { display: block; height: 100%; background: var(--primary); }
+  [hidden] { display: none !important; }
+  .gear { border: 0; background: none; color: var(--muted); width: 40px; height: 40px; margin: -6px -8px -6px 0; display: grid; place-items: center; flex: none; }
+  .gear.on { color: var(--primary); }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
   section { display: none; } section.on { display: block; }
   h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 0 8px; font-weight: 700; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
@@ -48,6 +61,15 @@
   .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
   .btn.fav { color: var(--primary); }
   .btn.fav.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn .ic { width: 20px; height: 20px; }
+  .actions .btn, .btn.wide { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .field label.btn { display: inline-flex; }
+  .field label.inline { display: flex; margin-bottom: 0; }
+  input.switch { appearance: none; -webkit-appearance: none; width: 50px; height: 30px; border-radius: 999px; border: 0; padding: 3px; background: color-mix(in srgb, var(--muted) 45%, transparent); flex: none; cursor: pointer; transition: background .15s; }
+  input.switch::before { content: ""; display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s; }
+  input.switch:checked { background: var(--ok); }
+  input.switch:checked::before { transform: translateX(20px); }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   .btn:active { transform: scale(.94); }
   .btn:disabled { opacity: .4; }
   input, select { width: 100%; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; }
@@ -63,7 +85,7 @@
   .stat b { display: block; font-size: 22px; }
   .stat span { font-size: 12px; color: var(--muted); }
   .empty { padding: 20px; text-align: center; color: var(--muted); }
-  .toast { position: fixed; left: 50%; top: 112px; transform: translate(-50%, -8px); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,.25); max-width: 90vw; text-align: center; }
+  .toast { position: fixed; left: 50%; top: 70px; transform: translate(-50%, -8px); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,.25); max-width: 90vw; text-align: center; }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
   .pin { max-width: 360px; margin: 18vh auto 0; text-align: center; padding: 16px; }
   .pin input { text-align: center; font-size: 28px; letter-spacing: .3em; margin: 16px 0; }
@@ -80,13 +102,40 @@
   .progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--primary), var(--secondary)); }
 
   /* Now watching */
-  .hero { padding: 16px; display: flex; gap: 14px; align-items: center; }
-  .hero .big { width: 96px; height: 60px; }
-  .hero h1 { margin: 0; font-size: 20px; line-height: 1.2; }
-  .remote { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
-  .remote .btn { padding: 12px 4px; font-size: 13px; }
-  .prog { padding: 14px 16px; border-top: 1px solid var(--border); }
-  .prog .t { font-weight: 700; font-size: 17px; }
+  .player { position: relative; overflow: hidden; border-radius: 20px; background: linear-gradient(150deg, #3a2a8c, #151923 65%); color: #fff; padding: 20px 16px 16px; text-align: center; --muted: rgba(255,255,255,.72); }
+  .player .bg { position: absolute; inset: -40px; background: center/cover no-repeat; filter: blur(30px) brightness(.42); }
+  .player > :not(.bg) { position: relative; }
+  .player .art { width: 176px; height: 100px; margin: 0 auto 14px; border-radius: 16px; background: rgba(255,255,255,.3); display: grid; place-items: center; }
+  .player .art .logoimg, .player .art .mono { width: 136px; height: 68px; background: none; color: #fff; font-size: 30px; }
+  .player h1 { margin: 0 0 6px; font-size: 22px; line-height: 1.25; }
+  .player .tag { background: rgba(255,255,255,.16); color: #fff; }
+  .player .fav { position: absolute; top: 14px; right: 14px; z-index: 1; background: rgba(255,255,255,.14); border-color: transparent; color: #fff; }
+  .player .fav.on { background: var(--primary); }
+  .player .show { margin-top: 14px; }
+  .player .show .t { font-weight: 700; font-size: 17px; }
+  .player .progress { background: rgba(255,255,255,.2); }
+  .player .sub { white-space: normal; font-size: 13px; }
+  .times { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .transport { display: flex; justify-content: center; align-items: center; gap: clamp(6px, 3vw, 16px); padding: 8px 0 14px; }
+  .player button.r { width: 52px; height: 52px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; font: inherit; font-size: 15px; font-weight: 700; flex: none; cursor: pointer; transition: transform .1s; }
+  .player button.r.main { width: 76px; height: 76px; background: var(--primary); }
+  .player button.r.main .ic { width: 42px; height: 42px; }
+  .player button.r.on { background: #fff; color: #12141a; }
+  .player button.r:active { transform: scale(.92); }
+  .player button:disabled { opacity: .4; }
+  .player button:disabled { opacity: .4; }
+  .player .extra { display: flex; justify-content: space-between; gap: 12px; }
+  .player .extra > div { display: flex; align-items: center; border-radius: 999px; background: rgba(255,255,255,.12); }
+  .player .extra button.r { background: none; }
+  .player .extra button.r.on { background: #fff; }
+  .player .extra span { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .qk { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 56px; padding: 8px 12px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; color: var(--text); font: inherit; cursor: pointer; }
+  .qk .ic { color: var(--primary); }
+  .qk .sub { display: block; white-space: nowrap; }
+  .ohead { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; background: var(--surface); font-size: 18px; font-weight: 700; }
+  .ohead button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--surface2); color: var(--text); display: grid; place-items: center; }
+  .prog { padding: 14px 16px; }
   .prog .d { color: var(--muted); font-size: 13px; margin-top: 4px; }
   .opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--border); cursor: pointer; }
   .opt:first-child { border-top: 0; }
@@ -97,8 +146,12 @@
   .tile .logoimg, .tile .mono { width: 100%; height: 56px; margin-bottom: 8px; }
   .tile .why { color: var(--secondary); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
+  .skel { border-radius: 10px; background: linear-gradient(100deg, var(--surface2) 40%, var(--surface) 50%, var(--surface2) 60%) 0 0 / 300% 100%; animation: sweep 1.4s linear infinite; }
+  @keyframes sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
   /* Guide timeline */
-  .tl { position: relative; overflow: auto; max-height: calc(100vh - 220px); border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+  .tl { position: relative; overflow: auto; max-height: calc(100dvh - 300px); border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
   .tl-inner { position: relative; }
   .tl-head { position: sticky; top: 0; z-index: 3; display: flex; height: 30px; background: var(--surface); border-bottom: 1px solid var(--border); }
   .tl-corner { position: sticky; left: 0; z-index: 4; width: 96px; flex: none; background: var(--surface); }
@@ -117,23 +170,23 @@
   .tl-more { position: sticky; left: 0; width: min(100vw - 34px, 100%); padding: 14px; text-align: center; color: var(--muted); font-size: 13px; }
   .tl-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--secondary); z-index: 1; pointer-events: none; }
 
-  /* Remote */
-  .rc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
-  .rc .btn, .kp .btn { padding: 0 4px; height: 56px; font-size: 15px; }
-  .rc-vol { padding: 0 12px 12px; font-size: 12px; color: var(--muted); }
+  /* Channel number pad */
   .kp-disp { display: flex; align-items: baseline; gap: 12px; padding: 14px 16px 4px; min-width: 0; }
   .kp-disp b { font-size: 34px; font-variant-numeric: tabular-nums; letter-spacing: .08em; min-width: 3ch; }
   .kp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
-  .kp .btn { font-size: 22px; }
+  .kp .btn { height: 56px; padding: 0 4px; font-size: 22px; display: grid; place-items: center; }
 
   /* Favorites: drag to reorder */
   .handle { flex: none; width: 32px; height: 44px; display: grid; place-items: center; margin: -6px -6px -6px -8px; color: var(--muted); font-size: 20px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .handle .ic { pointer-events: none; }
   .row.dragging { position: relative; z-index: 2; background: var(--surface); box-shadow: 0 8px 28px rgba(0,0,0,.28); border-radius: 12px; }
   .row.dragging .handle { cursor: grabbing; color: var(--primary); }
   body.dragging { user-select: none; -webkit-user-select: none; }
 
   .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 30; display: none; }
-  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--surface); border-radius: 18px 18px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); max-width: 760px; margin: 0 auto; transform: translateY(100%); transition: transform .2s; max-height: 80vh; overflow: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--surface); border-radius: 18px 18px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); max-width: 760px; margin: 0 auto; transform: translateY(100%); transition: transform .2s; max-height: 80vh; overflow: auto; overscroll-behavior: contain; }
+  .sheet .ohead { margin: -20px -16px 0; top: -20px; }
+  .sheet .opt { margin: 0 -16px; padding: 12px 16px; }
   .sheet.on { transform: none; }
   .sheet-bg.on { display: block; }
   @media (min-width: 560px) { .stats { grid-template-columns: repeat(4, 1fr); } }
@@ -152,46 +205,14 @@
     <div class="bar">
       <div class="logo"><b>ip</b>gtv</div>
       <div class="np" id="np"></div>
+      <button class="gear" data-t="settings" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg></button>
     </div>
-    <nav id="tabs">
-      <button data-t="now" class="on">Now</button>
-      <button data-t="remote">Remote</button>
-      <button data-t="discover">Discover</button>
-      <button data-t="guide">Guide</button>
-      <button data-t="channels">Channels</button>
-      <button data-t="favs">Favorites</button>
-      <button data-t="settings">Settings</button>
-    </nav>
   </header>
   <main>
-    <!-- NOW WATCHING -->
-    <section id="now" class="on"><div id="nowBody"><div class="empty">Loading…</div></div></section>
-
-    <!-- REMOTE -->
-    <section id="remote">
-      <div class="card" id="rcNow"><div class="empty">Loading…</div></div>
-      <div class="card" style="margin-top:10px">
-        <div class="rc">
-          <button class="btn primary" onclick="rc('up')">▲ CH +</button>
-          <button class="btn" onclick="rc('previous')">⟲ Last</button>
-          <button class="btn vol" onclick="vol('up')">＋ Vol</button>
-          <button class="btn primary" onclick="rc('down')">▼ CH −</button>
-          <button class="btn vol" id="muteBtn" onclick="vol('mute')">🔇 Mute</button>
-          <button class="btn vol" onclick="vol('down')">－ Vol</button>
-          <button class="btn" onclick="rc('stop')">■ Stop</button>
-          <button class="btn" onclick="rc('next-source')">⇄ Source</button>
-          <button class="btn" onclick="rc('guide')">▦ Guide</button>
-          <button class="btn" onclick="rc('rewind')">⏪ 30 s</button>
-          <button class="btn" id="pauseBtn" onclick="rc('pause')">⏸ Pause</button>
-          <button class="btn" id="liveBtn" onclick="rc('live')" disabled>● Live</button>
-        </div>
-        <div class="rc-vol" id="rcVol"></div>
-      </div>
-      <h2>Channel number</h2>
-      <div class="card">
-        <div class="kp-disp"><b id="kpNum">–</b><span class="sub" id="kpHint">Type a number, then Go</span></div>
-        <div class="kp" id="kp"></div>
-      </div>
+    <!-- REMOTE: what is on, and its controls -->
+    <section id="now" class="on">
+      <div id="nowBody"><div class="skel" style="height:380px;border-radius:20px"></div></div>
+      <div id="nowMore"></div>
     </section>
 
     <!-- DISCOVER -->
@@ -211,7 +232,7 @@
     <section id="channels">
       <input id="q" placeholder="Search channels (name or id, e.g. cnn, espn, .us)" autocomplete="off" enterkeyhint="search">
       <label class="sub" style="display:flex;gap:8px;align-items:center;margin:10px 0 4px">
-        <input type="checkbox" id="qAll" style="width:auto"> Include channels hidden by filters
+        <input type="checkbox" id="qAll" class="switch" role="switch"> Include channels hidden by filters
       </label>
       <div class="status" id="qStatus">Type to search</div>
       <div class="card" id="results"></div>
@@ -222,7 +243,7 @@
     <!-- FAVORITES -->
     <section id="favs">
       <div class="stats" id="stats"></div>
-      <h2>Favorites <span style="text-transform:none;letter-spacing:0;font-weight:500">· drag ⠿ to reorder · order = channel numbers</span></h2>
+      <h2>Favorites <span style="text-transform:none;letter-spacing:0;font-weight:500">· drag the dots to reorder · order = channel numbers</span></h2>
       <div class="card" id="favList"></div>
       <h2>Auto favorites (from what you watch)</h2>
       <div class="card" id="autoList"></div>
@@ -247,7 +268,7 @@
         <div class="field"><label>Only these languages</label><input id="languages" placeholder="Empty = all, e.g. eng, spa">
           <div class="hint">ISO 639-3 codes.</div></div>
         <div class="field"><label>Auto favorites</label><input id="autoFavorites" type="number" min="0" max="40"></div>
-        <div class="field"><label class="inline" style="justify-content:space-between">Show adult channels <input type="checkbox" id="showNsfw" style="width:auto"></label></div>
+        <div class="field"><label class="inline" style="justify-content:space-between">Show adult channels <input type="checkbox" id="showNsfw" class="switch" role="switch"></label></div>
         <div class="field"><button class="btn primary" onclick="saveSettings()">Save</button></div>
       </div>
 
@@ -255,7 +276,7 @@
       <div class="card">
         <div class="field"><label>Pipeline URL</label><input id="pipelineUrl" inputmode="url">
           <div class="hint">Where the GitHub Actions job publishes channels.json and guide.xml.gz.</div></div>
-        <div class="field"><label class="inline" style="justify-content:space-between">Use pipeline guide <input type="checkbox" id="usePipelineGuide" style="width:auto"></label></div>
+        <div class="field"><label class="inline" style="justify-content:space-between">Use pipeline guide <input type="checkbox" id="usePipelineGuide" class="switch" role="switch"></label></div>
         <div class="field"><div class="actions">
           <button class="btn" onclick="saveSettings()">Save</button>
           <button class="btn" onclick="act('refresh?what=all','Refreshing channels + guide')">Refresh all</button>
@@ -292,12 +313,56 @@
   </main>
 </div>
 
+<nav id="tabs" hidden>
+  <div id="mini"></div>
+  <div class="tabs">
+    <button data-t="now"><svg class="ic" viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>Remote</button>
+    <button data-t="discover"><svg class="ic" viewBox="0 0 24 24"><path d="M12 10.9c-.61 0-1.1.49-1.1 1.1s.49 1.1 1.1 1.1c.61 0 1.1-.49 1.1-1.1s-.49-1.1-1.1-1.1zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm2.19 12.19L6 18l3.81-8.19L18 6l-3.81 8.19z"/></svg>Discover</button>
+    <button data-t="guide"><svg class="ic" viewBox="0 0 24 24"><path d="M4 14h4v-4H4v4zm0 5h4v-4H4v4zM4 9h4V5H4v4zm5 5h12v-4H9v4zm0 5h12v-4H9v4zM9 5v4h12V5H9z"/></svg>Guide</button>
+    <button data-t="channels"><svg class="ic" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>Channels</button>
+    <button data-t="favs"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Favorites</button>
+  </div>
+</nav>
+
 <div class="sheet-bg" id="sheetBg" onclick="closeSheet()"></div>
 <div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
 
 <script>
 const $ = s => document.querySelector(s);
+const ICONS = {
+  play: 'M8 5v14l11-7z',
+  pause: 'M6 19h4V5H6v14zm8-14v14h4V5h-4z',
+  stop: 'M6 6h12v12H6z',
+  close: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+  down: 'M18.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM5 9v6h4l5 5V4L9 9H5z',
+  up: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z',
+  mute: 'M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z',
+  subs: 'M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z',
+  sources: 'M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z',
+  heart: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
+  heartOff: 'M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z',
+  guide: 'M4 14h4v-4H4v4zm0 5h4v-4H4v4zM4 9h4V5H4v4zm5 5h12v-4H9v4zm0 5h12v-4H9v4zM9 5v4h12V5H9z',
+  rewind: 'M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z',
+  last: 'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
+  chUp: 'M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z',
+  chDown: 'M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z',
+  hide: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9A7.902 7.902 0 0 1 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1A7.902 7.902 0 0 1 20 12c0 4.42-3.58 8-8 8z',
+  pad: 'M12 19a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM6 1a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12-8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm-6 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  drag: 'M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
+  del: 'M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z',
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+/* Writes [html] into an element only when it differs from what was last put there: the page is polled every few
+   seconds, and rewriting it each time would swallow taps and flicker. Sideways scroll positions are kept. */
+function put(id, html) {
+  const el = $('#' + id);
+  if (!el || el._html === html) return;
+  const keep = {};
+  el.querySelectorAll('[data-keep]').forEach(x => keep[x.dataset.keep] = x.scrollLeft);
+  el._html = html; el.innerHTML = html;
+  el.querySelectorAll('[data-keep]').forEach(x => { if (keep[x.dataset.keep]) x.scrollLeft = keep[x.dataset.keep]; });
+}
 const params = new URLSearchParams(location.search);
 let pin = params.get('pin') || safeGet('pin') || '';
 if (params.get('pin')) { safeSet('pin', pin); history.replaceState(null, '', location.pathname); }
@@ -342,17 +407,19 @@ async function restoreBackup(input) {
   }, 'Restore failed: is this an ipgtv backup?');
 }
 
-function showPin() { $('#app').hidden = true; $('#pinView').hidden = false; $('#pinInput').focus(); }
+function showPin() { $('#app').hidden = $('#tabs').hidden = true; closeSheet(); $('#pinView').hidden = false; $('#pinInput').focus(); }
 function savePin() { pin = $('#pinInput').value.trim(); safeSet('pin', pin); boot(); }
 
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => openTab(b.dataset.t));
+document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => openTab(b.dataset.t));
 function openTab(t) {
+  if (!document.querySelector(`main section[id="${t}"]`)) t = 'now'; // a tab remembered by an older version of this page
+  if (t !== currentTab) window.scrollTo(0, 0);
   currentTab = t;
-  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
+  document.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === t));
   document.querySelectorAll('main section').forEach(s => s.classList.toggle('on', s.id === t));
   safeSet('tab', t);
-  if (t === 'now') loadNow();
-  if (t === 'remote') loadRemote();
+  renderMini();
+  loadNow();
   if (t === 'discover') loadDiscover();
   if (t === 'guide' && !guide.loaded) loadGuide();
   if (t === 'channels') $('#q').focus({ preventScroll: true });
@@ -369,48 +436,48 @@ const known = new Map();
 function remember(list) { list.forEach(c => known.set(c.id, c)); return list; }
 
 function favBtn(c) {
-  return `<button class="btn icon fav ${c.favorite ? 'on' : ''}" data-fav="${esc(c.id)}" title="Favorite" onclick="fav('${esc(c.id)}')">${c.favorite ? '♥' : '♡'}</button>`;
+  return `<button class="btn icon fav ${c.favorite ? 'on' : ''}" data-fav="${esc(c.id)}" title="Favorite" aria-label="Favorite" onclick="fav('${esc(c.id)}')">${ic(c.favorite ? 'heart' : 'heartOff')}</button>`;
 }
 function channelRow(c, extra = '', lead = '', attrs = '') {
   return `<div class="row" ${attrs}>${lead}${logo(c)}
     <div class="grow"><div class="name">${c.number ? `<span style="color:var(--muted);font-weight:500">${c.number}</span> ` : ''}${esc(c.name)}</div>
     <div class="sub"><span class="dot ${c.health}"></span>${healthLabel[c.health]} · ${esc(c.country || '—')}${c.quality ? ' · ' + esc(c.quality) : ''} · ${c.streams} src${c.hasEpg ? ' · guide' : ''}</div></div>
     ${extra}
-    <button class="btn icon" title="Play on TV" onclick="play('${esc(c.id)}')">▶</button></div>`;
+    <button class="btn icon" title="Play on TV" aria-label="Play on TV" onclick="play('${esc(c.id)}')">${ic('play')}</button></div>`;
 }
 
 // ------------------------------------------------------------------ state / favorites tab
 function render() {
   const s = state;
-  $('#np').textContent = s.nowPlaying ? '▶ ' + s.nowPlaying.name : (s.sync.running ? s.sync.message : `${s.lineup} channels`);
+  $('#np').textContent = s.sync.running ? s.sync.message : `${s.lineup} channels`;
   const h = s.health || {};
   $('#stats').innerHTML = [['WORKING', 'working'], ['LIKELY', 'likely'], ['UNKNOWN', 'unverified'], ['DEAD', 'broken']]
     .map(([k, l]) => `<div class="stat"><b><span class="dot ${k}"></span>${h[k] || 0}</b><span>${l}</span></div>`).join('');
   remember(s.favorites); remember(s.autoFavorites); remember(s.hidden);
 
-  $('#favList').innerHTML = s.favorites.length ? s.favorites.map(c => channelRow(c, favBtn(c),
-    '<div class="handle" title="Drag to reorder" aria-label="Drag to reorder" onpointerdown="favDown(event)">⠿</div>',
+  put('favList', s.favorites.length ? s.favorites.map(c => channelRow(c, favBtn(c),
+    '<div class="handle" title="Drag to reorder" aria-label="Drag to reorder" onpointerdown="favDown(event)">' + ic('drag') + '</div>',
     `data-id="${esc(c.id)}"`)).join('')
-    : '<div class="empty">No favorites yet. Tap ♡ on any channel here, or long-press OK on the TV.</div>';
+    : '<div class="empty">No favorites yet. Tap the heart on any channel here, or long-press OK on the TV.</div>');
 
-  $('#autoList').innerHTML = s.autoFavorites.length ? s.autoFavorites.map(c => channelRow(c, favBtn(c))).join('')
-    : '<div class="empty">Watch some TV and these fill in by time of day.</div>';
+  put('autoList', s.autoFavorites.length ? s.autoFavorites.map(c => channelRow(c, favBtn(c))).join('')
+    : '<div class="empty">Watch some TV and these fill in by time of day.</div>');
 
-  $('#hiddenList').innerHTML = s.hidden.length ? s.hidden.map(c => channelRow(c,
-    `<button class="btn" onclick="hide('${esc(c.id)}',false)">Unhide</button>`)).join('') : '<div class="empty">Nothing hidden</div>';
+  put('hiddenList', s.hidden.length ? s.hidden.map(c => channelRow(c,
+    `<button class="btn" onclick="hide('${esc(c.id)}',false)">Unhide</button>`)).join('') : '<div class="empty">Nothing hidden</div>');
 
-  $('#srcList').innerHTML = s.sources.length ? s.sources.map(x => `<div class="row"><div class="grow">
+  put('srcList', s.sources.length ? s.sources.map(x => `<div class="row"><div class="grow">
       <div class="name">${esc(x.name)} <span class="sub">${x.type}</span></div><div class="sub">${esc(x.url)}</div></div>
       <button class="btn" onclick="delSource(${x.id})">Remove</button></div>`).join('')
-    : '<div class="empty">Only the pipeline is used.</div>';
+    : '<div class="empty">Only the pipeline is used.</div>');
 
   const sugg = [
     ['M3U', 'iptv-org · United States', 'https://iptv-org.github.io/iptv/countries/us.m3u'],
     ['M3U', 'iptv-org · English language', 'https://iptv-org.github.io/iptv/languages/eng.m3u'],
     ['M3U', 'iptv-org · Argentina', 'https://iptv-org.github.io/iptv/countries/ar.m3u'],
   ];
-  $('#suggest').innerHTML = sugg.map(([t, n, u]) => `<div class="row"><div class="grow"><div class="name">${esc(n)} <span class="sub">${t}</span></div>
-      <div class="sub">${esc(u)}</div></div><button class="btn" onclick='addSource(${JSON.stringify({ type: t, name: n, url: u })})'>Add</button></div>`).join('');
+  put('suggest', sugg.map(([t, n, u]) => `<div class="row"><div class="grow"><div class="name">${esc(n)} <span class="sub">${t}</span></div>
+      <div class="sub">${esc(u)}</div></div><button class="btn" onclick='addSource(${JSON.stringify({ type: t, name: n, url: u })})'>Add</button></div>`).join(''));
 
   const st = s.settings;
   if (!document.activeElement || !document.activeElement.closest('#settings')) {
@@ -431,20 +498,20 @@ async function refresh() { try { const s = await api('state'); if (drag) return;
 // Update every favorite button for this channel right away, then confirm with the TV.
 function setFavUI(id, on) {
   const c = known.get(id); if (c) c.favorite = on;
-  document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach(b => { b.classList.toggle('on', on); b.textContent = on ? '♥' : '♡'; });
+  document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach(b => { b.classList.toggle('on', on); b.innerHTML = ic(on ? 'heart' : 'heartOff'); });
 }
 async function fav(id, force) {
   const c = known.get(id);
   const on = force ?? !(c && c.favorite);
   setFavUI(id, on);
-  toast(on ? `♥ Added ${c ? c.name : ''} to favorites` : `Removed ${c ? c.name : ''} from favorites`);
-  await safely(async () => { await post('favorites', { channelId: id, on }); setTimeout(refresh, 400); }, 'Could not update favorite');
+  toast(on ? `Added ${c ? c.name : ''} to favorites` : `Removed ${c ? c.name : ''} from favorites`);
+  await safely(async () => { await post('favorites', { channelId: id, on }); setTimeout(refresh, 400); return true; }, 'Could not update favorite') || setFavUI(id, !on);
 }
-async function play(id) { const c = known.get(id); toast(`▶ Playing ${c ? c.name : ''} on TV`); await safely(() => post('player', { action: 'play', channelId: id })); setTimeout(loadNow, 1500); }
+async function play(id) { const c = known.get(id); toast(`Playing ${c ? c.name : ''} on TV`); await safely(() => post('player', { action: 'play', channelId: id })); setTimeout(loadNow, 1500); }
 async function hide(id, on) { await safely(() => post('hidden', { channelId: id, on })); toast(on ? 'Hidden' : 'Visible again'); refresh(); search(); }
 
 // ------------------------------------------------------------------ favorites: drag to reorder
-// Pointer events on the ⠿ handle (touch-action: none, so a touch drags the row instead of scrolling).
+// Pointer events on the dotted handle (touch-action: none, so a touch drags the row instead of scrolling).
 let drag = null;
 function favDown(e) {
   if (drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -484,7 +551,7 @@ function favLayout() {
 // Scroll the page while the finger is held near the top or bottom edge.
 function favAutoScroll() {
   if (!drag) return;
-  const top = $('header').getBoundingClientRect().bottom, bottom = window.innerHeight, edge = 64;
+  const top = $('header').getBoundingClientRect().bottom, bottom = $('#tabs').getBoundingClientRect().top, edge = 64;
   let v = 0;
   if (drag.y < top + edge) v = -Math.ceil((top + edge - drag.y) / 5);
   else if (drag.y > bottom - edge) v = Math.ceil((drag.y - bottom + edge) / 5);
@@ -542,7 +609,7 @@ async function search() {
     const list = remember(await api('channels?q=' + encodeURIComponent(q) + ($('#qAll').checked ? '&all=1' : ''), { signal: qCtrl.signal }));
     if (seq !== qSeq) return; // a newer search is running
     $('#qStatus').textContent = list.length ? `${list.length}${list.length >= 80 ? '+' : ''} results · ${Math.round(performance.now() - t0)} ms` : `No matches for “${q}”`;
-    $('#results').innerHTML = list.map(c => channelRow(c, `${favBtn(c)}<button class="btn icon" title="Hide" onclick="hide('${esc(c.id)}',true)">⊘</button>`)).join('');
+    $('#results').innerHTML = list.map(c => channelRow(c, `${favBtn(c)}<button class="btn icon" title="Hide" aria-label="Hide" onclick="hide('${esc(c.id)}',true)">${ic('hide')}</button>`)).join('');
   } catch (e) {
     if (e.name !== 'AbortError' && seq === qSeq) $('#qStatus').textContent = 'Search failed. Is the TV app open?';
   }
@@ -550,84 +617,121 @@ async function search() {
 $('#q').oninput = () => { clearTimeout(qTimer); $('#qStatus').innerHTML = '<span class="spin"></span> Searching…'; qTimer = setTimeout(search, 180); };
 $('#qAll').onchange = search;
 
-// ------------------------------------------------------------------ now watching
-let nowTimer, showAllSources = false, lastNowId = null, lastNowSig = null;
+// ------------------------------------------------------------------ remote: what is on and its controls
+/* rcData is small (channel, programme, volume) and feeds the player card and the mini-player on every tab;
+   nowData adds tracks, sources and related channels, and is only asked for on the Remote tab. */
+let nowTimer, nowSeq = 0, rcData = null;
 async function loadNow() {
   clearTimeout(nowTimer);
+  const seq = ++nowSeq, full = currentTab === 'now';
   try {
-    const fresh = await api('now');
-    const sig = JSON.stringify(fresh);
-    // Only rebuild when something changed; otherwise just move the progress bar.
-    if (sig !== lastNowSig) { lastNowSig = sig; nowData = fresh; renderNow(); }
-    else updateNowProgress();
-  } catch (e) { if (e.message !== 'pin') $('#nowBody').innerHTML = '<div class="empty">Can’t reach the TV. Is the ipgtv app open?</div>'; }
-  if (currentTab === 'now' && !document.hidden) nowTimer = setTimeout(loadNow, 4000);
-}
-const statusLabel = { PLAYING: ['Playing', 'hi'], LOADING: ['Tuning…', ''], BUFFERING: ['Buffering…', ''], FAILED: ['Not working', ''], IDLE: ['Idle', ''] };
-function updateNowProgress() {
-  const n = nowData; if (!n || !n.channel) return;
-  const cur = n.programs.find(p => p.start <= Date.now() && p.stop > Date.now());
-  const bar = document.querySelector('#nowBody .progress i');
-  if (cur && bar) bar.style.width = pct(cur) + '%';
-}
-function renderNow() {
-  // Keep horizontal scroll positions (related channels, favorites strip) and the page position.
-  const keep = {};
-  document.querySelectorAll('#nowBody [data-keep]').forEach(el => keep[el.dataset.keep] = el.scrollLeft);
-  const y = window.scrollY;
-  const sameChannel = !!(nowData.channel && nowData.channel.id === lastNowId);
-  renderNowInner();
-  if (sameChannel) {
-    document.querySelectorAll('#nowBody [data-keep]').forEach(el => { if (keep[el.dataset.keep] != null) el.scrollLeft = keep[el.dataset.keep]; });
+    const [r, n] = await Promise.all([api('remote'), full ? api('now') : null]);
+    if (seq !== nowSeq) return;
+    rcData = r; if (n) nowData = n;
+    renderNow();
+  } catch (e) {
+    if (seq !== nowSeq) return;
+    if (e.message !== 'pin') { rcData = nowData = null; put('mini', ''); put('nowMore', ''); put('nowBody', '<div class="card"><div class="empty">Can’t reach the TV. Is the ipgtv app open?</div></div>'); }
   }
-  window.scrollTo(0, y);
+  if (!document.hidden) nowTimer = setTimeout(loadNow, 3000);
 }
-function renderNowInner() {
-  const n = nowData;
-  if (!n.channel) {
-    const favs = state ? state.favorites.slice(0, 12) : [];
-    $('#nowBody').innerHTML = `<div class="card"><div class="empty">Nothing is playing on the TV.</div></div>
-      ${favs.length ? `<h2>Start a favorite</h2><div class="hscroll" data-keep="favs">${favs.map(tile).join('')}</div>` : ''}`;
-    return;
-  }
-  if (n.channel.id !== lastNowId) { lastNowId = n.channel.id; showAllSources = false; }
-  const c = known.get(n.channel.id) || n.channel; Object.assign(c, n.channel); known.set(c.id, c);
-  const [stText, stCls] = statusLabel[n.status] || [n.status, ''];
-  const cur = n.programs.find(p => p.start <= Date.now() && p.stop > Date.now());
-  const next = n.programs.filter(p => p !== cur).slice(0, 4);
-  const opts = (items, sel, onclick) => items.map(it => `<div class="opt ${sel(it) ? 'sel' : ''}" onclick="${onclick(it)}"><span class="radio"></span><div class="grow">${it.html}</div></div>`).join('');
+const statusLabel = { PLAYING: 'Playing', LOADING: 'Tuning…', BUFFERING: 'Buffering…', FAILED: 'Not working', IDLE: 'Idle' };
+const statusText = r => r.paused ? 'Paused' : r.timeshifted ? 'Behind live' : statusLabel[r.status] || r.status;
 
-  $('#nowBody').innerHTML = `
-    <div class="card">
-      <div class="hero">${logo(c, 'logoimg big')}
-        <div class="grow">
-          <h1>${c.number ? `<span style="color:var(--secondary)">${c.number}</span> ` : ''}${esc(c.name)}</h1>
-          <div style="margin-top:6px"><span class="tag ${stCls}">${stText}</span>${n.resolution ? `<span class="tag">${esc(n.resolution)}</span>` : ''}${n.languages.length ? `<span class="tag">🔊 ${esc(n.languages.slice(0, 3).join(' / '))}</span>` : ''}${n.subtitlesOn ? '<span class="tag hi">CC</span>' : ''}</div>
-          ${n.status === 'FAILED' && n.message ? `<div class="sub" style="white-space:normal;margin-top:4px">${esc(n.message)}</div>` : ''}
-        </div>
-        ${favBtn(c)}
-      </div>
-      ${cur ? `<div class="prog"><div class="sub">NOW · ${hhmm(cur.start)} – ${hhmm(cur.stop)}${cur.category ? ' · ' + esc(cur.category) : ''}</div>
-          <div class="t">${esc(cur.title)}</div>${cur.subtitle ? `<div class="sub">${esc(cur.subtitle)}</div>` : ''}
-          <div class="progress"><i style="width:${pct(cur)}%"></i></div>
-          ${cur.description ? `<div class="d">${esc(cur.description)}</div>` : ''}</div>`
-        : `<div class="prog"><div class="d">No guide information for this channel.</div></div>`}
-      <div class="remote">
-        <button class="btn" onclick="ctl('down')">▲ Channel</button>
-        <button class="btn" onclick="ctl('up')">▼ Channel</button>
-        <button class="btn" onclick="ctl('previous')">⟲ Last</button>
-        <button class="btn" onclick="ctl('stop')">■ Stop</button>
-      </div>
+function renderMini() {
+  const r = rcData, c = r?.channel;
+  if (currentTab === 'now' || !c) return put('mini', '');
+  put('mini', `<div class="mini" onclick="openTab('now')"><div class="line"><i id="miniLine"></i></div>${logo(c)}
+    <div class="grow"><div class="name">${esc(c.name)}</div><div class="sub" id="miniSub"></div></div>
+    <button aria-label="Pause or resume" id="miniToggle" onclick="event.stopPropagation(); rc('pause')"></button></div>`);
+  put('miniSub', esc([statusText(r), r.program?.title].filter(Boolean).join(' · ')));
+  put('miniToggle', ic(r.paused ? 'play' : 'pause'));
+  $('#miniLine').style.width = (r.program ? pct(r.program) : 0) + '%';
+}
+
+function renderNow() {
+  renderMini();
+  const r = rcData, n = nowData;
+  if (currentTab !== 'now' || !r || !n) return;
+  const same = n.channel?.id === r.channel?.id; // the two answers can straddle a channel change
+  let c = r.channel;
+  if (c) { c = Object.assign(known.get(c.id) || c, c); known.set(c.id, c); }
+  // The card stays while the channel does; only the parts that changed are written.
+  put('nowBody', `<div class="player">${c ? favBtn({ ...c, favorite: false }) : ''}
+    <div class="art">${c ? logo(c) : ic('pad')}</div>
+    <h1>${c ? `${c.number ? `<span style="color:#22d3ee">${c.number}</span> ` : ''}${esc(c.name)}` : 'Nothing is playing'}</h1>
+    <div id="nowTags"></div><div class="show" id="nowShow"></div>
+    <div class="transport">
+      <button class="r" aria-label="Previous channel" title="Previous channel" onclick="rc('previous')">${ic('last')}</button>
+      <button class="r" aria-label="Back 30 seconds" title="Back 30 seconds" onclick="rc('rewind')" ${c ? '' : 'disabled'}>${ic('rewind')}</button>
+      <button class="r main" aria-label="Pause or resume" id="toggle" onclick="rc('pause')" ${c ? '' : 'disabled'}></button>
+      <button class="r" id="liveBtn" style="font-size:12px" aria-label="Back to live" onclick="rc('live')">LIVE</button>
+      <button class="r" aria-label="Stop" title="Stop" onclick="rc('stop')" ${c ? '' : 'disabled'}>${ic('stop')}</button>
     </div>
-    ${next.length ? `<h2>Up next</h2><div class="card">${next.map(p => `<div class="row"><div style="width:54px;flex:none;white-space:nowrap;font-weight:700;color:var(--muted)">${hhmm(p.start)}</div><div class="grow"><div class="name">${esc(p.title)}</div><div class="sub">${esc(p.subtitle || p.category || '')}</div></div></div>`).join('')}</div>` : ''}
-    ${n.sources.length > 1 ? `<h2>Sources · ${n.sources.length}</h2><div class="card">${opts(
-        n.sources.filter((s, i) => showAllSources || i < 5 || s.current).map(s => ({ ...s, html: `<div class="name">Source ${s.index + 1}${s.quality ? ' · ' + esc(s.quality) : ''}${s.languages.length ? ' · ' + esc(s.languages.join('/')) : ''}</div><div class="sub"><span class="dot ${s.health}"></span>${healthLabel[s.health]}${s.labels.length ? ' · ' + esc(s.labels.join(', ')) : ''}</div>` })),
-        s => s.current, s => `ctl('source', ${s.index})`)}${!showAllSources && n.sources.length > 5 ? `<div class="opt" onclick="showAllSources=true;renderNow()"><div class="grow name" style="color:var(--primary)">Show all ${n.sources.length} sources</div></div>` : ''}</div>` : ''}
-    ${n.audio.length > 1 ? `<h2>Audio</h2><div class="card">${opts(n.audio.map(t => ({ ...t, html: `<div class="name">${esc(t.label)}</div>` })), t => t.selected, t => `ctl('audio', ${t.index})`)}</div>` : ''}
-    ${n.subtitles.length ? `<h2>Subtitles</h2><div class="card">${opts(
-        [{ index: null, selected: !n.subtitlesOn, html: '<div class="name">Off</div>' }, ...n.subtitles.map(t => ({ ...t, html: `<div class="name">${esc(t.label)}</div>` }))],
-        t => t.selected, t => `ctl('subtitles', ${t.index})`)}</div>` : ''}
-    ${n.related.length ? `<h2>Related channels</h2><div class="hscroll" data-keep="related">${n.related.map(r => tile(remember([r.channel])[0], r.now)).join('')}</div>` : ''}`;
+    <div class="extra">
+      <div><button class="r" aria-label="Channel down" onclick="rc('down')">${ic('chDown')}</button><span>CH</span><button class="r" aria-label="Channel up" onclick="rc('up')">${ic('chUp')}</button></div>
+      <div><button class="r vol" aria-label="Volume down" onclick="vol('down')">${ic('down')}</button><button class="r vol" id="muteBtn" aria-label="Mute" onclick="vol('mute')">${ic('mute')}</button><button class="r vol" aria-label="Volume up" onclick="vol('up')">${ic('up')}</button></div>
+    </div><div class="sub" id="rcVol" style="margin-top:10px"></div></div>
+    <div class="quick" id="nowQuick"></div>`);
+  if (c) setFavUI(c.id, c.favorite);
+  put('nowTags', !c ? '<div class="sub">Channel up or down starts channel 1.</div>' : [statusText(r), same && n.resolution, same && n.languages.slice(0, 3).join(' / '), same && n.subtitlesOn && 'CC']
+    .filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join('') + (r.status === 'FAILED' && same && n.message ? `<div class="sub" style="margin-top:4px">${esc(n.message)}</div>` : ''));
+  const p = r.program;
+  put('nowShow', !c ? '' : p ? `<div class="t">${esc(p.title)}</div><div class="progress"><i id="showLine"></i></div><div class="times"><span>${hhmm(p.start)}</span><span>${hhmm(p.stop)}</span></div>
+    ${r.next ? `<div class="sub">Next · ${hhmm(r.next.start)} ${esc(r.next.title)}</div>` : ''}` : '<div class="sub">No guide information for this channel.</div>');
+  if (p && $('#showLine')) $('#showLine').style.width = pct(p) + '%';
+  put('toggle', ic(r.paused ? 'play' : 'pause'));
+  $('#liveBtn').disabled = !r.timeshifted; $('#liveBtn').classList.toggle('on', !!r.timeshifted);
+  const v = r.volume, usable = v && !v.fixed;
+  document.querySelectorAll('.player .vol').forEach(b => b.disabled = !usable);
+  $('#muteBtn').classList.toggle('on', !!v?.muted);
+  $('#rcVol').textContent = !v ? 'Volume control unavailable.' : v.fixed ? 'Volume is fixed on this device (HDMI). Use the TV remote for volume.' : `Volume ${v.level}/${v.max}${v.muted ? ' · muted' : ''}`;
+
+  const qk = (icon, title, value, act) => `<button class="qk" onclick="${act}">${ic(icon)}<span class="grow"><b>${title}</b><span class="sub">${esc(value)}</span></span></button>`;
+  const src = n.sources.find(x => x.current), aud = n.audio.find(x => x.selected), sub = n.subtitlesOn && n.subtitles.find(x => x.selected);
+  put('nowQuick', qk('pad', 'Number', 'Type a channel', "openOpts('number')") + qk('guide', 'Guide', 'Show on the TV', "rc('guide')") + (c && same ?
+    qk('sources', 'Sources', src ? `${src.index + 1} of ${n.sources.length}${src.quality ? ' · ' + src.quality : ''}` : `${n.sources.length}`, "openOpts('sources')") +
+    qk('subs', 'Subtitles', n.subtitles.length ? (sub ? sub.label : 'Off') : 'None', "openOpts('subtitles')") +
+    (n.audio.length > 1 ? qk('up', 'Audio', aud ? aud.label : 'Default', "openOpts('audio')") : '') : ''));
+
+  if (!c) {
+    const favs = state ? state.favorites.slice(0, 12) : [];
+    put('nowMore', favs.length ? `<h2>Start a favorite</h2><div class="hscroll" data-keep="favs">${favs.map(x => tile(x)).join('')}</div>` : '');
+  } else if (same) {
+    const cur = n.programs.find(x => x.start <= Date.now() && x.stop > Date.now()), next = n.programs.filter(x => x !== cur).slice(0, 4);
+    remember(n.related.map(x => x.channel));
+    put('nowMore', `${cur && (cur.description || cur.subtitle) ? `<h2>About this show</h2><div class="card"><div class="prog">${cur.subtitle ? `<b>${esc(cur.subtitle)}</b>` : ''}<div class="d">${esc(cur.description || '')}</div></div></div>` : ''}
+      ${next.length ? `<h2>Up next</h2><div class="card">${next.map(x => `<div class="row"><div style="width:54px;flex:none;white-space:nowrap;font-weight:700;color:var(--muted)">${hhmm(x.start)}</div><div class="grow"><div class="name">${esc(x.title)}</div><div class="sub">${esc(x.subtitle || x.category || '')}</div></div></div>`).join('')}</div>` : ''}
+      ${n.related.length ? `<h2>Related channels</h2><div class="hscroll" data-keep="related">${n.related.map(x => tile(x.channel, x.now)).join('')}</div>` : ''}`);
+  }
+  renderOpts();
+}
+
+/* Number pad, sources, subtitles and audio open in the bottom sheet, which follows the TV while it is open. */
+let sheetOpts = null;
+function openOpts(kind) {
+  sheetOpts = kind;
+  $('#sheet').innerHTML = `<div class="ohead">${{ number: 'Channel number', sources: 'Sources', subtitles: 'Subtitles', audio: 'Audio' }[kind]}<button aria-label="Close" onclick="closeSheet()">${ic('close')}</button></div><div id="optList"></div>`;
+  $('#sheet').scrollTop = 0;
+  if (kind === 'number') {
+    kpDigits = '';
+    put('optList', `<div class="kp-disp"><b id="kpNum"></b><span class="sub" id="kpHint">Type a number, then Go</span></div><div class="kp">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'].map(k =>
+      `<button class="btn ${k === 'go' ? 'primary' : ''}" ${k === 'go' ? 'id="kpGo"' : k === 'del' ? 'aria-label="Delete"' : ''} onclick="kpPress('${k}')">${k === 'del' ? ic('del') : k === 'go' ? 'Go' : k}</button>`).join('')}</div>`);
+    kpRender();
+  }
+  renderOpts();
+  $('#sheet').classList.add('on'); $('#sheetBg').classList.add('on');
+}
+function renderOpts() {
+  const n = nowData;
+  if (!sheetOpts || sheetOpts === 'number' || !n) return;
+  const opt = (html, on, act) => `<div class="opt ${on ? 'sel' : ''}" onclick="${act}; closeSheet()"><span class="radio"></span><div class="grow">${html}</div></div>`;
+  const name = t => `<div class="name">${esc(t)}</div>`;
+  put('optList', {
+    sources: () => n.sources.map(s => opt(`${name(['Source ' + (s.index + 1), s.quality, s.languages.join('/')].filter(Boolean).join(' · '))}<div class="sub"><span class="dot ${s.health}"></span>${healthLabel[s.health]}${s.labels.length ? ' · ' + esc(s.labels.join(', ')) : ''}</div>`, s.current, `ctl('source', ${s.index})`)).join('') || '<div class="empty">No sources</div>',
+    subtitles: () => n.subtitles.length ? opt(name('Off'), !n.subtitlesOn, "ctl('subtitles', null)") + n.subtitles.map(t => opt(name(t.label), n.subtitlesOn && t.selected, `ctl('subtitles', ${t.index})`)).join('') : '<div class="empty">No subtitles on this channel</div>',
+    audio: () => n.audio.map(t => opt(name(t.label), t.selected, `ctl('audio', ${t.index})`)).join(''),
+  }[sheetOpts]());
 }
 function tile(c, nowTitle, reason) {
   return `<div class="tile" onclick="play('${esc(c.id)}')">${logo(c)}<div class="name" style="font-size:13px">${esc(c.name)}</div>
@@ -635,7 +739,7 @@ function tile(c, nowTitle, reason) {
     <div class="sub">${nowTitle ? esc(nowTitle) : `<span class="dot ${c.health}"></span>${esc(c.country || '')}${c.quality ? ' · ' + esc(c.quality) : ''}`}</div></div>`;
 }
 async function ctl(action, index) {
-  const labels = { up: 'Channel up', down: 'Channel down', previous: 'Previous channel', stop: 'Stopped', source: 'Switching source', audio: 'Audio changed', subtitles: index == null ? 'Subtitles off' : 'Subtitles on' };
+  const labels = { source: 'Switching source', audio: 'Audio changed', subtitles: index == null ? 'Subtitles off' : 'Subtitles on' };
   toast(labels[action] || action);
   await safely(() => post('player', { action, index }));
   setTimeout(loadNow, 900);
@@ -645,7 +749,7 @@ async function ctl(action, index) {
 // Picks come from the TV's watch history (everything played from here is played, and recorded, on the TV).
 let discoverSig = null;
 async function loadDiscover() {
-  if (!discoverSig) $('#discoverStatus').innerHTML = '<span class="spin"></span> Finding channels for you…';
+  if (!discoverSig) { $('#discoverStatus').innerHTML = '<span class="spin"></span> Finding channels for you…'; $('#discoverBody').innerHTML = `<div class="hscroll">${'<div class="skel" style="width:140px;height:130px;flex:none"></div>'.repeat(5)}</div>`.repeat(2).replaceAll('</div><div class="hscroll">', '</div><br><div class="hscroll">'); }
   try {
     const rows = await api('discover');
     const sig = JSON.stringify(rows);
@@ -661,37 +765,8 @@ async function loadDiscover() {
   } catch (e) { if (e.message !== 'pin') $('#discoverStatus').textContent = 'Can’t reach the TV. Is the ipgtv app open?'; }
 }
 
-// ------------------------------------------------------------------ remote
-let rcTimer, rcData = null, kpDigits = '';
-async function loadRemote() {
-  clearTimeout(rcTimer);
-  try { rcData = await api('remote'); renderRemote(); }
-  catch (e) { if (e.message !== 'pin') $('#rcNow').innerHTML = '<div class="empty">Can’t reach the TV. Is the ipgtv app open?</div>'; }
-  if (currentTab === 'remote' && !document.hidden) rcTimer = setTimeout(loadRemote, 3000);
-}
-function renderRemote() {
-  const r = rcData, c = r.channel;
-  if (!c) {
-    $('#rcNow').innerHTML = '<div class="empty">Nothing is playing. CH + or CH − starts channel 1.</div>';
-  } else {
-    remember([c]);
-    const [stText, stCls] = statusLabel[r.status] || [r.status, ''];
-    const p = r.program, nx = r.next;
-    $('#rcNow').innerHTML = `<div class="hero">${logo(c, 'logoimg big')}<div class="grow">
-        <h1>${c.number ? `<span style="color:var(--secondary)">${c.number}</span> ` : ''}${esc(c.name)}</h1>
-        <div style="margin-top:6px"><span class="tag ${stCls}">${stText}</span>${r.paused ? '<span class="tag">⏸ Paused</span>' : r.timeshifted ? '<span class="tag">⏪ Behind live</span>' : ''}</div></div></div>
-      <div class="prog">${p ? `<div class="sub">NOW · ${hhmm(p.start)} – ${hhmm(p.stop)}</div><div class="t">${esc(p.title)}</div>
-          <div class="progress"><i style="width:${pct(p)}%"></i></div>` : '<div class="d">No guide information for this channel.</div>'}
-        ${nx ? `<div class="sub">Next · ${hhmm(nx.start)} ${esc(nx.title)}</div>` : ''}</div>`;
-  }
-  const v = r.volume, usable = v && !v.fixed;
-  document.querySelectorAll('#remote .vol').forEach(b => b.disabled = !usable);
-  $('#rcVol').textContent = !v ? 'Volume control unavailable.' : v.fixed ? 'Volume is fixed on this device (HDMI). Use the TV remote for volume.'
-    : `Volume ${v.level}/${v.max}${v.muted ? ' · muted' : ''}`;
-  $('#muteBtn').textContent = v && v.muted ? '🔊 Unmute' : '🔇 Mute';
-  $('#pauseBtn').textContent = r.paused ? '▶ Resume' : '⏸ Pause';
-  $('#liveBtn').disabled = !r.timeshifted;
-}
+// ------------------------------------------------------------------ remote buttons
+let kpDigits = '';
 function rcError(e, fallback = 'TV did not respond') {
   if (e.message === 'pin') return;
   toast(e.message === 'HTTP 503' ? 'Open ipgtv on the TV first' : fallback);
@@ -701,16 +776,17 @@ async function rc(action) {
     pause: rcData && rcData.paused ? 'Resume' : 'Pause', rewind: 'Back 30 s', forward: 'Forward 30 s', live: 'Back to live' };
   toast(labels[action] || action);
   try { await post('player', { action }); } catch (e) { return rcError(e); }
-  setTimeout(loadRemote, 900);
+  setTimeout(loadNow, 900);
 }
 async function vol(action) {
   try {
     const v = await post('volume', { action });
-    if (rcData) { rcData.volume = v; renderRemote(); }
+    if (rcData) { rcData.volume = v; renderNow(); }
     if (navigator.vibrate) navigator.vibrate(10);
   } catch (e) { rcError(e, 'Volume did not change'); }
 }
 function kpRender() {
+  if (!$('#kpNum')) return;
   $('#kpNum').textContent = kpDigits || '–';
   $('#kpGo').disabled = !kpDigits;
 }
@@ -725,13 +801,10 @@ async function kpGo() {
   kpDigits = ''; kpRender();
   try {
     const c = await post('player', { action: 'number', number: n });
-    remember([c]); toast(`▶ ${c.number} · ${c.name}`); $('#kpHint').textContent = `Last: ${c.number} · ${c.name}`;
+    remember([c]); toast(`${c.number} · ${c.name}`); closeSheet();
   } catch (e) { return rcError(e, e.message === 'HTTP 404' ? `No channel ${n}` : 'TV did not respond'); }
-  setTimeout(loadRemote, 900);
+  setTimeout(loadNow, 900);
 }
-$('#kp').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'].map(k =>
-  `<button class="btn ${k === 'go' ? 'primary' : ''}" ${k === 'go' ? 'id="kpGo" disabled' : ''} onclick="kpPress('${k}')">${k === 'del' ? '⌫' : k === 'go' ? 'Go' : k}</button>`).join('');
-
 // ------------------------------------------------------------------ guide
 const PX_MIN = 4, CH_W = 96;
 const guide = { filter: safeGet('guideFilter') || 'fav', offset: 0, rows: [], loaded: false, from: 0, to: 0, total: 0, busy: false, seq: 0, failed: false };
@@ -804,6 +877,7 @@ function openProgram(ri, pi) {
   const p = pi >= 0 ? r.programs[pi] : r.programs.find(x => x.start <= Date.now() && x.stop > Date.now());
   const now = Date.now();
   const when = !p ? '' : p.start <= now && p.stop > now ? 'On now' : p.start > now ? `Starts in ${Math.round((p.start - now) / 60000)} min` : 'Ended';
+  sheetOpts = null;
   $('#sheet').innerHTML = `
     <div style="display:flex;gap:12px;align-items:center">${logo(c)}<div class="grow"><div class="name">${c.number ? c.number + ' · ' : ''}${esc(c.name)}</div><div class="sub"><span class="dot ${c.health}"></span>${healthLabel[c.health]}${c.quality ? ' · ' + esc(c.quality) : ''}</div></div>${favBtn(c)}</div>
     ${p ? `<div style="margin-top:14px" class="sub">${hhmm(p.start)} – ${hhmm(p.stop)} · ${when}${p.category ? ' · ' + esc(p.category) : ''}</div>
@@ -811,21 +885,20 @@ function openProgram(ri, pi) {
       ${p.subtitle ? `<div class="sub">${esc(p.subtitle)}</div>` : ''}
       ${p.start <= now && p.stop > now ? `<div class="progress"><i style="width:${pct(p)}%"></i></div>` : ''}
       ${p.description ? `<p style="color:var(--muted);font-size:14px">${esc(p.description)}</p>` : ''}` : '<p class="sub">No programme information.</p>'}
-    <button class="btn primary" style="width:100%;margin-top:12px;padding:12px" onclick="play('${esc(c.id)}');closeSheet()">▶ Watch ${esc(c.name)} on TV</button>`;
+    <button class="btn primary wide" style="width:100%;margin-top:12px;padding:12px" onclick="play('${esc(c.id)}');closeSheet()">${ic('play')}Watch ${esc(c.name)} on TV</button>`;
   $('#sheet').classList.add('on'); $('#sheetBg').classList.add('on');
 }
-function closeSheet() { $('#sheet').classList.remove('on'); $('#sheetBg').classList.remove('on'); }
+function closeSheet() { sheetOpts = null; $('#sheet').classList.remove('on'); $('#sheetBg').classList.remove('on'); }
 
 // ------------------------------------------------------------------ boot
 function boot() {
-  $('#pinView').hidden = true; $('#app').hidden = false;
+  $('#pinView').hidden = true; $('#app').hidden = $('#tabs').hidden = false;
   refresh().then(() => openTab(safeGet('tab') || 'now'));
 }
 setInterval(() => { if (!document.hidden && !$('#app').hidden) refresh(); }, 6000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
-  if (currentTab === 'now') loadNow();
-  if (currentTab === 'remote') loadRemote();
+  loadNow();
   if (currentTab === 'discover') loadDiscover();
 });
 pin ? boot() : showPin();

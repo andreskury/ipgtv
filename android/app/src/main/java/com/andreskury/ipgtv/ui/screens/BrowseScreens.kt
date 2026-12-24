@@ -1,5 +1,6 @@
 package com.andreskury.ipgtv.ui.screens
 
+import com.andreskury.ipgtv.ui.components.programFraction
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -113,7 +114,7 @@ private fun BrowseTile(title: String, subtitle: String, onClick: () -> Unit) {
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.Center) {
             Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, fontSize = 13.sp, color = Palette.muted)
+            Text(subtitle, fontSize = 14.sp, color = Palette.muted)
         }
     }
 }
@@ -130,7 +131,7 @@ fun SeeAllCard(total: Int, onClick: () -> Unit) {
     ) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text("See all", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Palette.text)
-            Text("$total channels ›", fontSize = 13.sp, color = Palette.text.copy(alpha = 0.75f))
+            Text("$total channels ›", fontSize = 14.sp, color = Palette.text.copy(alpha = 0.75f))
         }
     }
 }
@@ -203,7 +204,7 @@ fun BrowsePage(vm: MainViewModel, key: String) {
                     ) {
                         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(g.title, fontSize = 15.sp, color = Palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Text("${g.channels.size}", fontSize = 13.sp, color = Palette.muted)
+                            Text("${g.channels.size}", fontSize = 14.sp, color = Palette.muted)
                         }
                     }
                 }
@@ -221,7 +222,7 @@ fun BrowsePage(vm: MainViewModel, key: String) {
                             ch,
                             onClick = { vm.play(ch, group.channels) },
                             onLongClick = { vm.toggleFavorite(ch.id) },
-                            nowTitle = now[ch.id]?.title,
+                            nowTitle = now[ch.id]?.title, progress = now[ch.id]?.let(::programFraction),
                             requestFocus = vm.restoreFocusId == ch.id,
                             onFocusRestored = { vm.restoreFocusId = null },
                         )
